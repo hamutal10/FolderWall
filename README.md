@@ -49,4 +49,4 @@ GitHub Actions runs Windows build and unit checks on pushes and pull requests. A
 
 ## License
 
-[MIT](LICENSE)
+[GNU General Public License v3.0](LICENSE)
