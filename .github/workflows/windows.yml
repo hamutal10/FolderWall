@@ -37,7 +37,7 @@ jobs:
           $exe = Resolve-Path dist/portable/FolderWall/FolderWall.exe
           $env:FolderWall_DATA_DIR = "$env:RUNNER_TEMP/FolderWall-screenshots"
           New-Item -ItemType Directory -Force $env:FolderWall_DATA_DIR | Out-Null
-          $image = "$pwd/FolderWall-1.0.2-start.png"
+          $image = "$pwd/FolderWall-1.0.3-start.png"
           $p = Start-Process $exe -ArgumentList "--screenshot=$image" -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Screenshot timed out" }
           if (-not (Test-Path $image)) { throw "Screenshot not created" }
@@ -45,7 +45,7 @@ jobs:
           New-Item -ItemType Directory -Force $sample | Out-Null
           Copy-Item "$env:WINDIR/System32/where.exe" "$sample/ExampleTool.exe"
           @{ ProtectedFolder = $sample; ProtectionRequested = $false } | ConvertTo-Json | Set-Content "$env:FolderWall_DATA_DIR/settings.json"
-          $image = "$pwd/FolderWall-1.0.2-scan.png"
+          $image = "$pwd/FolderWall-1.0.3-scan.png"
           $p = Start-Process $exe -ArgumentList "--screenshot=$image" -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Screenshot timed out" }
           if (-not (Test-Path $image)) { throw "Screenshot not created" }
@@ -64,7 +64,7 @@ jobs:
 
           Use **Choose folder** and review the scan before enabling blocking. Rules also affect the local network and remain active after closing the app. Use **Disable network block** to remove them.
 
-          Windows 10/11 x64 · Unsigned executable · MIT license
+          Windows 10/11 x64 · Unsigned executable · GNU GPL v3.0
 
           SHA-256 of the ZIP
 
@@ -72,4 +72,4 @@ jobs:
           "@
           gh release view "v$version" *> $null
           if ($LASTEXITCODE -eq 0) { exit 0 }
-          gh release create "v$version" $zip FolderWall-1.0.2-start.png FolderWall-1.0.2-scan.png --target "$env:GITHUB_SHA" --title "FolderWall $version · Windows x64" --notes "$notes"
+          gh release create "v$version" $zip FolderWall-1.0.3-start.png FolderWall-1.0.3-scan.png --target "$env:GITHUB_SHA" --title "FolderWall $version · Windows x64" --notes "$notes"

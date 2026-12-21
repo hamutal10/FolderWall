@@ -4,7 +4,7 @@
 
 Block inbound and outbound traffic for programs in a folder and its subfolders using Windows Firewall. The app and documentation are in English.
 
-[Download for Windows x64](https://github.com/hamutal10/FolderWall/releases/latest) · [Architecture](docs/ARCHITECTURE.md) · [MIT license](LICENSE)
+[Download for Windows x64](https://github.com/hamutal10/FolderWall/releases/latest) · [Architecture](docs/ARCHITECTURE.md) · [GNU GPL v3.0](LICENSE)
 
 ## Getting started
 
@@ -19,9 +19,9 @@ Block inbound and outbound traffic for programs in a folder and its subfolders u
 
 Screenshots are captured from the English Windows build. The initial screen lets you select a folder before scanning or applying rules.
 
-![FolderWall initial screen](https://github.com/hamutal10/FolderWall/releases/download/v1.0.2/FolderWall-1.0.2-start.png)
+![FolderWall initial screen](https://github.com/hamutal10/FolderWall/releases/download/v1.0.3/FolderWall-1.0.3-start.png)
 
-![FolderWall after scanning a sample folder](https://github.com/hamutal10/FolderWall/releases/download/v1.0.2/FolderWall-1.0.2-scan.png)
+![FolderWall after scanning a sample folder](https://github.com/hamutal10/FolderWall/releases/download/v1.0.3/FolderWall-1.0.3-scan.png)
 
 ## Features and scope
 

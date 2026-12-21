@@ -12,9 +12,10 @@
     <AssemblyName>FolderWall</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>1.0.2</Version>
-    <FileVersion>1.0.2.0</FileVersion>
-    <AssemblyVersion>1.0.2.0</AssemblyVersion>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <Version>1.0.3</Version>
+    <FileVersion>1.0.3.0</FileVersion>
+    <AssemblyVersion>1.0.3.0</AssemblyVersion>
     <Product>FolderWall</Product>
     <AssemblyTitle>FolderWall</AssemblyTitle>
     <Description>Blocca tramite Windows Defender Firewall gli eseguibili di una cartella selezionata.</Description>

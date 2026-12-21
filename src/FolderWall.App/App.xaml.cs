@@ -35,7 +35,7 @@ public partial class App : Application
             var paths = AppPaths.CreateDefault();
             paths.EnsureDirectories();
             _logger = new AppLogger(paths.LogFilePath);
-            _logger.Info($"Starting {Core.Models.FirewallConstants.ProductName} v1.0.2.");
+            _logger.Info($"Starting {Core.Models.FirewallConstants.ProductName} v1.0.3.");
             _logger.Info($"Application data: {paths.DataDirectory}");
 
             var store = new AppSettingsStore(paths.SettingsPath);
