@@ -43,7 +43,7 @@ public sealed class FolderMonitor : IDisposable
 
             if (!Directory.Exists(folderPath))
             {
-                throw new DirectoryNotFoundException($"Cartella da monitorare non trovata: {folderPath}");
+                throw new DirectoryNotFoundException($"Monitored folder not found: {folderPath}");
             }
 
             _debounce = new Timer(OnDebounceElapsed, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -93,14 +93,14 @@ public sealed class FolderMonitor : IDisposable
         FolderPath = null;
     }
 
-    private void OnCreated(object sender, FileSystemEventArgs e) => Schedule($"Creato: {e.FullPath}");
-    private void OnChanged(object sender, FileSystemEventArgs e) => Schedule($"Modificato: {e.FullPath}");
-    private void OnDeleted(object sender, FileSystemEventArgs e) => Schedule($"Eliminato: {e.FullPath}");
-    private void OnRenamed(object sender, RenamedEventArgs e) => Schedule($"Rinominato: {e.OldFullPath} -> {e.FullPath}");
+    private void OnCreated(object sender, FileSystemEventArgs e) => Schedule($"Created: {e.FullPath}");
+    private void OnChanged(object sender, FileSystemEventArgs e) => Schedule($"Modified: {e.FullPath}");
+    private void OnDeleted(object sender, FileSystemEventArgs e) => Schedule($"Deleted: {e.FullPath}");
+    private void OnRenamed(object sender, RenamedEventArgs e) => Schedule($"Renamed: {e.OldFullPath} -> {e.FullPath}");
 
     private void OnWatcherError(object sender, ErrorEventArgs e)
     {
-        Schedule("Errore del monitoraggio: eseguita scansione completa di controllo.");
+        Schedule("Monitoring error. Full verification scan performed.");
         try
         {
             WatcherError?.Invoke(e.GetException());
@@ -153,7 +153,7 @@ public sealed class FolderMonitor : IDisposable
             }
             catch
             {
-                // Un errore del gestore non deve terminare il thread del timer.
+                // Un error del gestore non deve terminare il thread del timer.
             }
         }
     }

@@ -31,6 +31,24 @@ jobs:
       - name: Package portable Windows x64
         shell: pwsh
         run: ./scripts/make-portable.ps1
+      - name: Capture English app screenshots
+        shell: pwsh
+        run: |
+          $exe = Resolve-Path dist/portable/FolderWall/FolderWall.exe
+          $env:FolderWall_DATA_DIR = "$env:RUNNER_TEMP/FolderWall-screenshots"
+          New-Item -ItemType Directory -Force $env:FolderWall_DATA_DIR | Out-Null
+          $image = "$pwd/FolderWall-1.0.1-start.png"
+          $p = Start-Process $exe -ArgumentList "--screenshot=$image" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Screenshot timed out" }
+          if (-not (Test-Path $image)) { throw "Screenshot not created" }
+          $sample = "$env:RUNNER_TEMP/Example Apps"
+          New-Item -ItemType Directory -Force $sample | Out-Null
+          Copy-Item "$env:WINDIR/System32/where.exe" "$sample/ExampleTool.exe"
+          @{ ProtectedFolder = $sample; ProtectionRequested = $false } | ConvertTo-Json | Set-Content "$env:FolderWall_DATA_DIR/settings.json"
+          $image = "$pwd/FolderWall-1.0.1-scan.png"
+          $p = Start-Process $exe -ArgumentList "--screenshot=$image" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "Screenshot timed out" }
+          if (-not (Test-Path $image)) { throw "Screenshot not created" }
       - name: Publish version from project
         shell: pwsh
         env:
@@ -42,14 +60,16 @@ jobs:
           Expand-Archive $zip -DestinationPath verify
           if ((Get-FileHash verify/FolderWall.exe).Hash -ne (Get-Content verify/SHA256SUMS.txt).Split(' ')[0]) { throw "Checksum mismatch" }
           $notes = @"
-          Estrai tutti i file dello ZIP portable e apri **FolderWall.exe**. Il runtime .NET è incluso. Interfaccia in italiano.
+          Extract all files from the portable ZIP and open **FolderWall.exe**. The .NET runtime is included. The app is in English.
 
-          Usa **Cambia cartella** e controlla la scansione prima di attivare il blocco. Le regole riguardano anche la rete locale e restano attive dopo la chiusura. Per rimuoverle usa **Disattiva blocco Internet**.
+          Use **Choose folder** and review the scan before enabling blocking. Rules also affect the local network and remain active after closing the app. Use **Disable network block** to remove them.
 
-          Windows 10/11 x64 · Eseguibile non firmato · Licenza MIT
+          Windows 10/11 x64 · Unsigned executable · MIT license
 
-          SHA-256 dello ZIP
+          SHA-256 of the ZIP
 
               $hash
           "@
-          gh release create "v$version" $zip --target "$env:GITHUB_SHA" --title "FolderWall $version · Windows x64" --notes "$notes"
+          gh release view "v$version" *> $null
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          gh release create "v$version" $zip FolderWall-1.0.1-start.png FolderWall-1.0.1-scan.png --target "$env:GITHUB_SHA" --title "FolderWall $version · Windows x64" --notes "$notes"

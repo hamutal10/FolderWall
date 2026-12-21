@@ -15,8 +15,8 @@ public partial class MainWindow
         await _operationGate.WaitAsync();
         try
         {
-            SetBusy(true, "Scansione iniziale della cartella…");
-            _logger.Info("Scansione iniziale della cartella protetta.");
+            SetBusy(true, "Initial folder scan…");
+            _logger.Info("Initial protected folder scan.");
             var scanProgress = new Progress<ScanProgress>(UpdateScanProgress);
             ScanResult scan;
             try
@@ -25,12 +25,12 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                _logger.Error($"Scansione iniziale non riuscita: {ex.Message}");
+                _logger.Error($"Initial scan failed: {ex.Message}");
                 _lastScan = null;
                 _lastReport = null;
                 RebuildRows();
                 UpdateUiState();
-                ShowNotification($"Scansione iniziale non riuscita: {ex.Message}", NotificationKind.Error);
+                ShowNotification($"Initial scan failed: {ex.Message}", NotificationKind.Error);
                 return;
             }
 
@@ -41,12 +41,12 @@ public partial class MainWindow
             {
                 _lastReport = null;
                 _firewallErrorCount = 0;
-                _logger.Info("Privilegi amministratore assenti: lo stato delle regole firewall non viene letto. La scansione e la selezione cartella restano disponibili.");
+                _logger.Info("Administrator privileges unavailable. Firewall status cannot be read. Scanning and folder selection remain available.");
                 RebuildRows();
                 UpdateUiState();
                 if (_settings.ProtectionRequested)
                 {
-                    ShowNotification("Il blocco risulta configurato, ma servono privilegi amministratore per verificarlo e riprendere il monitoraggio automatico.", NotificationKind.Warning);
+                    ShowNotification("Blocking is configured. Administrator privileges are required to verify it and resume automatic monitoring.", NotificationKind.Warning);
                 }
                 return;
             }
@@ -68,20 +68,20 @@ public partial class MainWindow
             {
                 if (scan.Executables.Count == 0)
                 {
-                    _logger.Warning("Nessun eseguibile trovato nella cartella: non viene applicato alcun blocco.");
-                    ShowNotification("Nessun eseguibile .exe, .com o .scr trovato nella cartella selezionata.", NotificationKind.Warning);
+                    _logger.Warning("No executables found in the folder. No blocking applied.");
+                    ShowNotification("No .exe, .com or .scr files found in the selected folder.", NotificationKind.Warning);
                     return;
                 }
 
-                _logger.Info("Protezione richiesta: ripristino o aggiornamento automatico delle regole all'avvio.");
-                await ApplyProtectionToScanAsync(scan, [], "Ripristino automatico all'avvio", isAuto: true);
+                _logger.Info("Protection requested. Automatically repairing or updating rules at startup.");
+                await ApplyProtectionToScanAsync(scan, [], "Automatic repair at startup", isAuto: true);
             }
         }
         catch (Exception ex)
         {
             _firewallErrorCount++;
-            _logger.Error($"Inizializzazione dello stato non riuscita: {ex.Message}");
-            ShowNotification($"Errore durante la verifica iniziale: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"Status initialization failed: {ex.Message}");
+            ShowNotification($"Initial verification error: {ex.Message}", NotificationKind.Error);
             UpdateUiState();
         }
         finally
@@ -100,10 +100,10 @@ public partial class MainWindow
 
         try
         {
-            SetBusy(true, "Scansione della cartella e delle sottocartelle…");
+            SetBusy(true, "Scanning folder and subfolders…");
             if (userInitiated)
             {
-                _logger.Info("SCANSIONA CARTELLA: avvio scansione richiesta dall'utente.");
+                _logger.Info("SCAN FOLDER: starting scan requested by user.");
             }
 
             var scanProgress = new Progress<ScanProgress>(UpdateScanProgress);
@@ -114,8 +114,8 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                _logger.Error($"Scansione non riuscita: {ex.Message}");
-                ShowNotification($"Scansione non riuscita: {ex.Message}", NotificationKind.Error);
+                _logger.Error($"Scan failed: {ex.Message}");
+                ShowNotification($"Scan failed: {ex.Message}", NotificationKind.Error);
                 return;
             }
 
@@ -131,12 +131,12 @@ public partial class MainWindow
 
                 if (userInitiated)
                 {
-                    var message = $"Scansione completata: {scan.Executables.Count} eseguibili individuati in {scan.Duration.TotalSeconds:F1} secondi.";
+                    var message = $"Scan complete: {scan.Executables.Count} executables found in {scan.Duration.TotalSeconds:F1} seconds.";
                     if (scan.ErrorCount > 0)
                     {
-                        message += $" {scan.ErrorCount} errori di scansione: la copertura potrebbe essere incompleta.";
+                        message += $" {scan.ErrorCount} scan errors. Coverage may be incomplete.";
                     }
-                    ShowNotification(message + (_settings.ProtectionRequested ? " Per verificare e aggiornare il firewall servono privilegi amministratore." : " Stato del firewall non verificato: privilegi amministratore richiesti."), scan.ErrorCount > 0 || _settings.ProtectionRequested ? NotificationKind.Warning : NotificationKind.Info);
+                    ShowNotification(message + (_settings.ProtectionRequested ? " Administrator privileges are required to verify and update the firewall." : " Firewall status not verified. Administrator privileges required."), scan.ErrorCount > 0 || _settings.ProtectionRequested ? NotificationKind.Warning : NotificationKind.Info);
                 }
                 return;
             }
@@ -160,23 +160,23 @@ public partial class MainWindow
                 {
                     if (report.IsFullyProtected && scan.ErrorCount == 0)
                     {
-                        ShowNotification($"Scansione e verifica completate: {scan.Executables.Count} eseguibili, {report.ActiveRuleCount} regole conformi. Protezione attiva.", NotificationKind.Success);
+                        ShowNotification($"Scan and verification complete: {scan.Executables.Count} executables, {report.ActiveRuleCount} compliant rules. Protection active.", NotificationKind.Success);
                     }
                     else if (report.ActiveRuleCount > 0)
                     {
-                        ShowNotification($"Scansione completata. Protezione non completamente conforme: {report.MissingRuleCount} regole mancanti, {report.InvalidRuleCount} non corrette, {report.ExtraAppRuleCount} regole estranee al gruppo. Usa AGGIORNA PROTEZIONE o VERIFICA REGOLE FIREWALL.", NotificationKind.Warning);
+                        ShowNotification($"Scan complete. Protection is not fully compliant: {report.MissingRuleCount} missing rules, {report.InvalidRuleCount} invalid, {report.ExtraAppRuleCount} unexpected rules in the group. Use UPDATE PROTECTION o VERIFY FIREWALL RULES.", NotificationKind.Warning);
                     }
                     else
                     {
-                        ShowNotification($"Scansione completata: {scan.Executables.Count} eseguibili individuati. Il blocco non è attivo.", scan.ErrorCount > 0 ? NotificationKind.Warning : NotificationKind.Info);
+                        ShowNotification($"Scan complete: {scan.Executables.Count} executables found. Blocking is inactive.", scan.ErrorCount > 0 ? NotificationKind.Warning : NotificationKind.Info);
                     }
                 }
             }
             catch (Exception ex)
             {
                 _firewallErrorCount++;
-                _logger.Error($"Verifica delle regole dopo la scansione non riuscita: {ex.Message}");
-                ShowNotification($"Scansione completata, ma verifica del firewall non riuscita: {ex.Message}", NotificationKind.Error);
+                _logger.Error($"Post-scan rule verification failed: {ex.Message}");
+                ShowNotification($"Scan complete, but firewall verification failed: {ex.Message}", NotificationKind.Error);
                 RebuildRows();
                 UpdateUiState();
             }
@@ -197,8 +197,8 @@ public partial class MainWindow
 
         try
         {
-            SetBusy(true, isUpdate ? "Scansione e aggiornamento della protezione…" : "Scansione e attivazione del blocco Internet…");
-            _logger.Info($"{context}: avvio operazione.");
+            SetBusy(true, isUpdate ? "Scanning and updating protection…" : "Scanning and enabling network blocking…");
+            _logger.Info($"{context}: starting operation.");
 
             var previousPaths = new HashSet<string>(
                 _lastScan?.Executables.Select(e => e.FullPath) ?? [],
@@ -214,8 +214,8 @@ public partial class MainWindow
             catch (Exception ex)
             {
                 _firewallErrorCount++;
-                _logger.Error($"{context}: scansione non riuscita: {ex.Message}");
-                ShowNotification($"Operazione non riuscita: impossibile scansionare la cartella. {ex.Message}", NotificationKind.Error);
+                _logger.Error($"{context}: scan failed: {ex.Message}");
+                ShowNotification($"Operation failed: unable to scan folder. {ex.Message}", NotificationKind.Error);
                 return;
             }
 
@@ -227,8 +227,8 @@ public partial class MainWindow
 
             if (scan.Executables.Count == 0)
             {
-                _logger.Warning($"{context}: nessun eseguibile .exe, .com o .scr trovato. Nessuna regola creata.");
-                ShowNotification("Nessun eseguibile .exe, .com o .scr trovato nella cartella. Il blocco non è stato attivato.", NotificationKind.Warning);
+                _logger.Warning($"{context}: no .exe, .com or .scr files found. No rules created.");
+                ShowNotification("No .exe, .com or .scr files found. Blocking was not enabled.", NotificationKind.Warning);
                 if (_isElevated && _lastReport is not null)
                 {
                     var report = await _protection.VerifyAsync(scan, includeAllowConflicts: false);
@@ -244,8 +244,8 @@ public partial class MainWindow
         catch (Exception ex)
         {
             _firewallErrorCount++;
-            _logger.Error($"{context}: errore imprevisto: {ex.Message}");
-            ShowNotification($"Operazione non riuscita: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"{context}: unexpected error: {ex.Message}");
+            ShowNotification($"Operation failed: {ex.Message}", NotificationKind.Error);
             UpdateUiState();
         }
         finally
@@ -261,7 +261,7 @@ public partial class MainWindow
         string context,
         bool isAuto)
     {
-        SetBusy(true, "Aggiornamento delle regole di Windows Defender Firewall…");
+        SetBusy(true, "Updating Windows Defender Firewall rules…");
         var backendProgress = new Progress<BackendProgress>(UpdateBackendProgress);
         ProtectionUpdateResult result;
         try
@@ -271,8 +271,8 @@ public partial class MainWindow
         catch (Exception ex)
         {
             _firewallErrorCount++;
-            _logger.Error($"{context}: applicazione delle regole non riuscita: {ex.Message}");
-            ShowNotification($"Aggiornamento delle regole firewall non riuscito: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"{context}: rule application failed: {ex.Message}");
+            ShowNotification($"Failed to update firewall rules: {ex.Message}", NotificationKind.Error);
             return;
         }
 
@@ -280,11 +280,11 @@ public partial class MainWindow
         _firewallErrorCount = result.ApplyResult.Errors.Count + result.SnapshotAfter.ReadErrors.Count;
         foreach (var error in result.ApplyResult.Errors)
         {
-            _logger.Error($"Regola {error.Operation} '{error.Target}' non riuscita: {error.Message}");
+            _logger.Error($"Rule {error.Operation} '{error.Target}' failed: {error.Message}");
         }
         foreach (var readError in result.SnapshotAfter.ReadErrors)
         {
-            _logger.Error($"Lettura di una regola firewall non riuscita: {readError}");
+            _logger.Error($"Failed to read firewall rule: {readError}");
         }
 
         if (result.Verification.ActiveRuleCount > 0)
@@ -308,15 +308,15 @@ public partial class MainWindow
             if (clean)
             {
                 var createdRules = result.ApplyResult.Created;
-                var rulesText = createdRules > 0 ? $"{createdRules} nuove regole create" : "regole gia presenti verificate";
-                var message = $"Nuovo eseguibile rilevato: {newNames}. Protezione aggiornata automaticamente ({rulesText}).";
+                var rulesText = createdRules > 0 ? $"{createdRules} new rules created" : "existing rules verified";
+                var message = $"New executable detected: {newNames}. Protection updated automatically ({rulesText}).";
                 _logger.Success(message);
                 ShowNotification(message, NotificationKind.Success);
                 NotifyTray(message, Forms.ToolTipIcon.Info);
             }
             else
             {
-                var message = $"Nuovo eseguibile rilevato: {newNames}. L'aggiornamento automatico non è completo: controlla gli errori e usa VERIFICA REGOLE FIREWALL.";
+                var message = $"New executable detected: {newNames}. Automatic update incomplete. Check errors and use VERIFY FIREWALL RULES.";
                 _logger.Warning(message);
                 ShowNotification(message, NotificationKind.Warning);
                 NotifyTray(message, Forms.ToolTipIcon.Warning);
@@ -327,21 +327,21 @@ public partial class MainWindow
             if (clean)
             {
                 var message = result.Plan.IsEmpty
-                    ? $"Nessuna modifica necessaria: {result.Verification.ActiveRuleCount} regole sono gia conformi. Protezione attiva su {CountFullyBlockedPrograms(result.Verification)} programmi."
-                    : $"Operazione completata: create {result.ApplyResult.Created}, aggiornate {result.ApplyResult.Updated}, rimosse {result.ApplyResult.Removed} regole. Protezione attiva: {result.Verification.ActiveRuleCount} regole conformi, {CountFullyBlockedPrograms(result.Verification)} programmi bloccati.";
+                    ? $"No changes needed: {result.Verification.ActiveRuleCount} rules are already compliant. Protection active for {CountFullyBlockedPrograms(result.Verification)} programs."
+                    : $"Operation completed. Created {result.ApplyResult.Created}, updated {result.ApplyResult.Updated}, removed {result.ApplyResult.Removed} rules. Protection active: {result.Verification.ActiveRuleCount} compliant rules, {CountFullyBlockedPrograms(result.Verification)} programs blocked.";
                 _logger.Success(message);
                 ShowNotification(message, NotificationKind.Success);
             }
             else
             {
-                var message = $"Operazione completata con anomalie: {result.Verification.ActiveRuleCount} regole conformi su {result.Verification.ExpectedRuleCount}; {result.Verification.MissingRuleCount} mancanti, {result.Verification.InvalidRuleCount} non corrette, {result.Verification.ExtraAppRuleCount} estranee. Controlla il log.";
+                var message = $"Operation completed with issues: {result.Verification.ActiveRuleCount} compliant rules out of {result.Verification.ExpectedRuleCount}; {result.Verification.MissingRuleCount} missing, {result.Verification.InvalidRuleCount} invalid, {result.Verification.ExtraAppRuleCount} estranee. Check the log.";
                 _logger.Warning(message);
                 ShowNotification(message, NotificationKind.Warning);
             }
         }
         else if (!clean)
         {
-            var message = $"Aggiornamento automatico: la protezione non è completamente conforme ({result.Verification.MissingRuleCount} mancanti, {result.Verification.InvalidRuleCount} non corrette, {result.Verification.ExtraAppRuleCount} estranee, {scan.ErrorCount} errori di scansione).";
+            var message = $"Automatic update. Protection is not fully compliant ({result.Verification.MissingRuleCount} missing, {result.Verification.InvalidRuleCount} invalid, {result.Verification.ExtraAppRuleCount} estranee, {scan.ErrorCount} scan errors).";
             _logger.Warning(message);
             ShowNotification(message, NotificationKind.Warning);
         }
@@ -356,8 +356,8 @@ public partial class MainWindow
 
         try
         {
-            SetBusy(true, "Scansione e verifica delle regole firewall…");
-            _logger.Info("VERIFICA REGOLE FIREWALL: avvio.");
+            SetBusy(true, "Scanning and verifying firewall rules…");
+            _logger.Info("VERIFY FIREWALL RULES: starting.");
             var scanProgress = new Progress<ScanProgress>(UpdateScanProgress);
             ScanResult scan;
             try
@@ -367,8 +367,8 @@ public partial class MainWindow
             catch (Exception ex)
             {
                 _firewallErrorCount++;
-                _logger.Error($"Verifica: scansione non riuscita: {ex.Message}");
-                ShowNotification($"Verifica non riuscita: scansione della cartella fallita. {ex.Message}", NotificationKind.Error);
+                _logger.Error($"Verification. Scan failed: {ex.Message}");
+                ShowNotification($"Verification failed. Folder scan failed. {ex.Message}", NotificationKind.Error);
                 return;
             }
 
@@ -377,8 +377,8 @@ public partial class MainWindow
 
             if (scan.Executables.Count == 0)
             {
-                ShowNotification("Verifica: nessun eseguibile trovato nella cartella selezionata.", NotificationKind.Warning);
-                _logger.Warning("Verifica: nessun eseguibile trovato.");
+                ShowNotification("Verification: no executables found in the selected folder.", NotificationKind.Warning);
+                _logger.Warning("Verification: no executables found.");
                 return;
             }
 
@@ -397,26 +397,26 @@ public partial class MainWindow
 
             if (report.IsFullyProtected && scan.ErrorCount == 0)
             {
-                var message = $"Verifica superata: {report.ActiveRuleCount} regole attive e conformi su {report.ExpectedRuleCount}; {CountFullyBlockedPrograms(report)} programmi bloccati in entrambe le direzioni.";
+                var message = $"Verification passed: {report.ActiveRuleCount} active compliant rules out of {report.ExpectedRuleCount}; {CountFullyBlockedPrograms(report)} programs blocked in both directions.";
                 if (report.ConflictingAllowRuleCount > 0)
                 {
-                    message += $" Avviso: {report.ConflictingAllowRuleCount} regole Allow preesistenti per gli stessi eseguibili (le regole Block esplicite prevalgono).";
+                    message += $" Warning: {report.ConflictingAllowRuleCount} existing Allow rules for the same executables (explicit Block rules take precedence).";
                 }
                 _logger.Success(message);
                 ShowNotification(message, report.ConflictingAllowRuleCount > 0 || scan.WarningCount > 0 ? NotificationKind.Info : NotificationKind.Success);
             }
             else
             {
-                var message = $"Verifica: {report.ActiveRuleCount} regole conformi su {report.ExpectedRuleCount}. Mancanti: {report.MissingRuleCount}; non corrette: {report.InvalidRuleCount}; regole estranee nel gruppo: {report.ExtraAppRuleCount}; problemi globali: {report.GlobalIssues.Count}; errori di scansione: {scan.ErrorCount}.";
+                var message = $"Verification: {report.ActiveRuleCount} compliant rules out of {report.ExpectedRuleCount}. Missing: {report.MissingRuleCount}; invalid: {report.InvalidRuleCount}; unexpected rules in group: {report.ExtraAppRuleCount}; global issues: {report.GlobalIssues.Count}; scan errors: {scan.ErrorCount}.";
                 _logger.Warning(message);
-                ShowNotification(message + " Dettagli nel log e nella tabella.", NotificationKind.Warning);
+                ShowNotification(message + " See the log and table for details.", NotificationKind.Warning);
             }
         }
         catch (Exception ex)
         {
             _firewallErrorCount++;
-            _logger.Error($"Verifica delle regole firewall non riuscita: {ex.Message}");
-            ShowNotification($"Verifica non riuscita: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"Firewall rule verification failed: {ex.Message}");
+            ShowNotification($"Verification failed: {ex.Message}", NotificationKind.Error);
             UpdateUiState();
         }
         finally
@@ -435,8 +435,8 @@ public partial class MainWindow
 
         try
         {
-            SetBusy(true, "Rimozione delle regole dell'applicazione…");
-            _logger.Info($"DISATTIVA BLOCCO INTERNET: rimozione delle sole regole del gruppo {_protection.GroupName}.");
+            SetBusy(true, "Removing application rules…");
+            _logger.Info($"DISABLE NETWORK BLOCK: removing only rules in group {_protection.GroupName}.");
             var progress = new Progress<BackendProgress>(UpdateBackendProgress);
             RemoveGroupResult result;
             try
@@ -446,17 +446,17 @@ public partial class MainWindow
             catch (Exception ex)
             {
                 _firewallErrorCount++;
-                _logger.Error($"Rimozione delle regole non riuscita: {ex.Message}");
-                ShowNotification($"Disattivazione non riuscita: {ex.Message}", NotificationKind.Error);
+                _logger.Error($"Failed to remove rules: {ex.Message}");
+                ShowNotification($"Failed to disable: {ex.Message}", NotificationKind.Error);
                 return;
             }
 
             foreach (var error in result.Errors)
             {
-                _logger.Error($"Rimozione regola '{error.Target}' non riuscita: {error.Message}");
+                _logger.Error($"Removing rule '{error.Target}' failed: {error.Message}");
             }
             _firewallErrorCount = result.Errors.Count;
-            _logger.Info($"Rimozione completata: {result.Removed} regole dell'applicazione rimosse, {result.Errors.Count} errori.");
+            _logger.Info($"Removal complete: {result.Removed} application rules removed, {result.Errors.Count} errors.");
 
             ScanResult? scan = _lastScan;
             if (_isElevated && scan is not null)
@@ -470,7 +470,7 @@ public partial class MainWindow
                 catch (Exception ex)
                 {
                     _firewallErrorCount++;
-                    _logger.Error($"Verifica successiva alla rimozione non riuscita: {ex.Message}");
+                    _logger.Error($"Post-removal verification failed: {ex.Message}");
                 }
             }
 
@@ -478,13 +478,13 @@ public partial class MainWindow
             {
                 _settings.ProtectionRequested = false;
                 TrySaveSettings();
-                var message = $"Blocco disattivato: rimosse {result.Removed} regole create dall'applicazione. Nessun'altra regola del firewall è stata modificata.";
+                var message = $"Blocking disabled. Removed {result.Removed} rules created by the application. Other firewall rules are unchanged.";
                 _logger.Success(message);
                 ShowNotification(message, NotificationKind.Success);
             }
             else if (!result.Success || (_lastReport?.ActiveRuleCount ?? 0) > 0)
             {
-                var message = $"Disattivazione incompleta: {result.Removed} regole rimosse, {result.Errors.Count} errori. Potrebbero essere rimaste regole dell'applicazione. Riprova DISATTIVA BLOCCO INTERNET.";
+                var message = $"Blocking was not fully disabled: {result.Removed} rules removed, {result.Errors.Count} errors. Some application rules may remain. Try again with DISABLE NETWORK BLOCK.";
                 _logger.Warning(message);
                 ShowNotification(message, NotificationKind.Warning);
             }
@@ -495,8 +495,8 @@ public partial class MainWindow
         catch (Exception ex)
         {
             _firewallErrorCount++;
-            _logger.Error($"Disattivazione blocco non riuscita: {ex.Message}");
-            ShowNotification($"Disattivazione non riuscita: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"Failed to disable blocking: {ex.Message}");
+            ShowNotification($"Failed to disable: {ex.Message}", NotificationKind.Error);
             UpdateUiState();
         }
         finally
@@ -523,14 +523,14 @@ public partial class MainWindow
                 return;
             }
 
-            var isPeriodic = reason.StartsWith("scansione periodica", StringComparison.OrdinalIgnoreCase);
-            SetBusy(true, isPeriodic ? "Scansione periodica di controllo…" : "Aggiornamento automatico da monitoraggio cartella…");
+            var isPeriodic = reason.StartsWith("periodic scan", StringComparison.OrdinalIgnoreCase);
+            SetBusy(true, isPeriodic ? "Periodic verification scan…" : "Automatic update from folder monitoring…");
             var previous = _lastScan;
             var previousPaths = new HashSet<string>(
                 previous?.Executables.Select(e => e.FullPath) ?? [],
                 StringComparer.OrdinalIgnoreCase);
 
-            _logger.Info($"Controllo automatico avviato ({reason}).");
+            _logger.Info($"Automatic check started ({reason}).");
             var scanProgress = new Progress<ScanProgress>(UpdateScanProgress);
             ScanResult scan;
             try
@@ -540,8 +540,8 @@ public partial class MainWindow
             catch (Exception ex)
             {
                 _firewallErrorCount++;
-                _logger.Error($"Controllo automatico: scansione non riuscita: {ex.Message}");
-                ShowNotification($"Scansione automatica non riuscita: {ex.Message}", NotificationKind.Error);
+                _logger.Error($"Automatic check. Scan failed: {ex.Message}");
+                ShowNotification($"Automatic scan failed: {ex.Message}", NotificationKind.Error);
                 return;
             }
 
@@ -559,7 +559,7 @@ public partial class MainWindow
                 UpdateUiState();
                 if (newExecutables.Count > 0)
                 {
-                    var message = $"Nuovo eseguibile rilevato: {FormatNewExecutableNames(newExecutables)}. Per creare le regole servono privilegi amministratore.";
+                    var message = $"New executable detected: {FormatNewExecutableNames(newExecutables)}. Administrator privileges are required to create rules.";
                     _logger.Warning(message);
                     ShowNotification(message, NotificationKind.Warning);
                     NotifyTray(message, Forms.ToolTipIcon.Warning);
@@ -570,7 +570,7 @@ public partial class MainWindow
             var shouldProtect = _settings.ProtectionRequested || (_lastReport?.ActiveRuleCount ?? 0) > 0;
             if (shouldProtect)
             {
-                await ApplyProtectionToScanAsync(scan, newExecutables, $"Aggiornamento automatico ({reason})", isAuto: true);
+                await ApplyProtectionToScanAsync(scan, newExecutables, $"Automatic update ({reason})", isAuto: true);
             }
             else
             {
@@ -584,10 +584,10 @@ public partial class MainWindow
                 }
                 RebuildRows(report, scan);
                 UpdateUiState();
-                _logger.Info($"Controllo automatico completato: {scan.Executables.Count} eseguibili, {report.ActiveRuleCount} regole attive. Blocco non richiesto.");
+                _logger.Info($"Automatic check complete: {scan.Executables.Count} executables, {report.ActiveRuleCount} active rules. Blocking not requested.");
                 if (newExecutables.Count > 0)
                 {
-                    var message = $"Nuovo eseguibile rilevato: {FormatNewExecutableNames(newExecutables)}. Il blocco non è attivo: usa ATTIVA BLOCCO INTERNET per proteggerlo.";
+                    var message = $"New executable detected: {FormatNewExecutableNames(newExecutables)}. Blocking is inactive. Use ENABLE NETWORK BLOCK to protect it.";
                     _logger.Info(message);
                     ShowNotification(message, NotificationKind.Info);
                     NotifyTray(message, Forms.ToolTipIcon.Info);
@@ -597,8 +597,8 @@ public partial class MainWindow
         catch (Exception ex)
         {
             _firewallErrorCount++;
-            _logger.Error($"Aggiornamento automatico non riuscito: {ex.Message}");
-            ShowNotification($"Aggiornamento automatico non riuscito: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"Automatic update failed: {ex.Message}");
+            ShowNotification($"Automatic update failed: {ex.Message}", NotificationKind.Error);
             UpdateUiState();
         }
         finally
@@ -645,8 +645,8 @@ public partial class MainWindow
 
         try
         {
-            SetBusy(true, desired ? "Attivazione dell'avvio automatico con Windows…" : "Disattivazione dell'avvio automatico con Windows…");
-            _logger.Info(desired ? "Richiesta attivazione avvio automatico con Windows." : "Richiesta disattivazione avvio automatico con Windows.");
+            SetBusy(true, desired ? "Enabling startup with Windows…" : "Disabling startup with Windows…");
+            _logger.Info(desired ? "Requested startup with Windows." : "Requested disabling startup with Windows.");
             var result = desired
                 ? await _autoStart.EnableAsync()
                 : await _autoStart.DisableAsync();
@@ -656,8 +656,8 @@ public partial class MainWindow
                 _settings.AutoStartRequested = desired;
                 TrySaveSettings();
                 var message = desired
-                    ? "Avvio automatico attivato: al prossimo accesso a Windows l'applicazione partirà con privilegi elevati e monitoraggio attivo."
-                    : "Avvio automatico con Windows disattivato.";
+                    ? "Startup enabled. On your next Windows login the application will start elevated with monitoring active."
+                    : "Startup with Windows disabled.";
                 _logger.Success(message);
                 ShowNotification(message, NotificationKind.Success);
             }
@@ -665,7 +665,7 @@ public partial class MainWindow
             {
                 _settings.AutoStartRequested = previousSetting;
                 TrySaveSettings();
-                var message = $"Avvio automatico non modificato: {result.Message}";
+                var message = $"Startup setting unchanged: {result.Message}";
                 _logger.Error(message);
                 ShowNotification(message, NotificationKind.Error);
             }
@@ -674,8 +674,8 @@ public partial class MainWindow
         {
             _settings.AutoStartRequested = previousSetting;
             TrySaveSettings();
-            _logger.Error($"Configurazione avvio automatico non riuscita: {ex.Message}");
-            ShowNotification($"Avvio automatico non modificato: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"Startup configuration failed: {ex.Message}");
+            ShowNotification($"Startup setting unchanged: {ex.Message}", NotificationKind.Error);
         }
         finally
         {
@@ -687,14 +687,14 @@ public partial class MainWindow
 
     private async Task ExecutePendingActionAsync(string action)
     {
-        _logger.Info($"Azione in attesa dopo elevazione: {action}");
+        _logger.Info($"Pending action after elevation: {action}");
         switch (action)
         {
             case "activate":
-                await ActivateOrUpdateCoreAsync("ATTIVA BLOCCO INTERNET", isUpdate: false);
+                await ActivateOrUpdateCoreAsync("ENABLE NETWORK BLOCK", isUpdate: false);
                 break;
             case "update":
-                await ActivateOrUpdateCoreAsync("AGGIORNA PROTEZIONE", isUpdate: true);
+                await ActivateOrUpdateCoreAsync("UPDATE PROTECTION", isUpdate: true);
                 break;
             case "deactivate":
                 await DeactivateCoreAsync();
@@ -709,7 +709,7 @@ public partial class MainWindow
                 await ApplyAutoStartAsync(desired: false, previousSetting: true);
                 break;
             default:
-                _logger.Warning($"Azione dopo elevazione non riconosciuta: {action}");
+                _logger.Warning($"Unrecognized action after elevation: {action}");
                 break;
         }
     }
@@ -725,7 +725,7 @@ public partial class MainWindow
             }
             if (string.IsNullOrWhiteSpace(executablePath))
             {
-                throw new InvalidOperationException("Percorso dell'eseguibile non determinabile.");
+                throw new InvalidOperationException("Unable to determine executable path.");
             }
 
             var startInfo = new ProcessStartInfo
@@ -736,20 +736,20 @@ public partial class MainWindow
                 Arguments = $"--pending-action {pendingAction}"
             };
             Process.Start(startInfo);
-            _logger.Info($"Richiesta elevazione amministratore per l'azione '{pendingAction}'. L'istanza non elevata viene chiusa.");
+            _logger.Info($"Requesting administrator elevation for action '{pendingAction}'. The non-elevated instance is closing.");
             ExitForElevation();
             return true;
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            _logger.Warning("Elevazione annullata dall'utente. Nessuna operazione eseguita.");
-            ShowNotification("Operazione annullata: per modificare le regole del firewall servono privilegi amministratore.", NotificationKind.Warning);
+            _logger.Warning("Elevation cancelled by user. No operation performed.");
+            ShowNotification("Operation cancelled. Administrator privileges are required to modify firewall rules.", NotificationKind.Warning);
             return false;
         }
         catch (Exception ex)
         {
-            _logger.Error($"Impossibile richiedere l'elevazione: {ex.Message}");
-            ShowNotification($"Impossibile richiedere i privilegi amministratore: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"Unable to request elevation: {ex.Message}");
+            ShowNotification($"Unable to request administrator privileges: {ex.Message}", NotificationKind.Error);
             return false;
         }
     }

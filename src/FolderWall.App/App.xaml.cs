@@ -22,7 +22,7 @@ public partial class App : Application
         if (!TryAcquireSingleInstance())
         {
             MessageBox.Show(
-                "L'applicazione è già in esecuzione (controllare l'icona nella tray).",
+                "The application is already running. Check the notification area.",
                 Core.Models.FirewallConstants.ProductName,
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -35,8 +35,8 @@ public partial class App : Application
             var paths = AppPaths.CreateDefault();
             paths.EnsureDirectories();
             _logger = new AppLogger(paths.LogFilePath);
-            _logger.Info($"Avvio di {Core.Models.FirewallConstants.ProductName} v1.0.0.");
-            _logger.Info($"Dati applicazione: {paths.DataDirectory}");
+            _logger.Info($"Starting {Core.Models.FirewallConstants.ProductName} v1.0.1.");
+            _logger.Info($"Application data: {paths.DataDirectory}");
 
             var store = new AppSettingsStore(paths.SettingsPath);
             var settings = store.Load();
@@ -48,9 +48,9 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            _logger?.Error($"Avvio non riuscito: {ex.Message}");
+            _logger?.Error($"Startup failed: {ex.Message}");
             MessageBox.Show(
-                $"Impossibile avviare l'applicazione:\n\n{ex.Message}",
+                $"Unable to start application:\n\n{ex.Message}",
                 Core.Models.FirewallConstants.ProductName,
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -90,9 +90,9 @@ public partial class App : Application
     {
         try
         {
-            _logger?.Error($"Errore non gestito nell'interfaccia: {e.Exception}");
+            _logger?.Error($"Unhandled interface error: {e.Exception}");
             MessageBox.Show(
-                $"Si è verificato un errore imprevisto:\n\n{e.Exception.Message}\n\nL'errore è stato registrato nel log.",
+                $"An unexpected error occurred:\n\n{e.Exception.Message}\n\nThe error was recorded in the log.",
                 Core.Models.FirewallConstants.ProductName,
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -100,7 +100,7 @@ public partial class App : Application
         }
         catch
         {
-            // Non gestire un errore con un altro errore.
+            // Non gestire un error con un altro error.
         }
     }
 
@@ -108,7 +108,7 @@ public partial class App : Application
     {
         try
         {
-            _logger?.Error($"Errore non gestito: {e.ExceptionObject}");
+            _logger?.Error($"Unhandled error: {e.ExceptionObject}");
         }
         catch
         {
@@ -120,7 +120,7 @@ public partial class App : Application
     {
         try
         {
-            _logger?.Info("Uscita applicazione.");
+            _logger?.Info("Application exiting.");
             _logger?.Dispose();
         }
         catch

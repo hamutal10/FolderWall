@@ -92,8 +92,8 @@ public partial class MainWindow : Window
 
         TxtFolder.Text = _settings.ProtectedFolder;
         TxtAdminMode.Text = _isElevated
-            ? "AMMINISTRATORE · privilegi attivi"
-            : "UTENTE STANDARD · elevazione su richiesta";
+            ? "ADMINISTRATOR · elevated privileges"
+            : "STANDARD USER · elevation on demand";
         TxtAdminMode.Foreground = _isElevated ? AccentTextBrush : WarningTextBrush;
         UpdateUiState();
     }
@@ -122,7 +122,7 @@ public partial class MainWindow : Window
 
         try
         {
-            _logger.Info($"Interfaccia avviata. Privilegi amministratore: {(_isElevated ? "si" : "no")}. Cartella: {_settings.ProtectedFolder}");
+            _logger.Info($"Interface started. Administrator privileges: {(_isElevated ? "yes" : "no")}. Folder: {_settings.ProtectedFolder}");
             SetupTrayIcon();
             if (!string.IsNullOrWhiteSpace(_settings.ProtectedFolder))
             {
@@ -145,7 +145,7 @@ public partial class MainWindow : Window
             {
                 await Task.Delay(250);
                 CaptureWindowToPng(_options.ScreenshotPath!);
-                _logger.Info($"Screenshot diagnostico salvato: {_options.ScreenshotPath}");
+                _logger.Info($"Diagnostic screenshot saved: {_options.ScreenshotPath}");
                 _isClosingForExit = true;
                 _periodicTimer.Stop();
                 _monitor.Dispose();
@@ -162,8 +162,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _firewallErrorCount++;
-            _logger.Error($"Avvio dell'interfaccia non riuscito: {ex.Message}");
-            ShowNotification($"Errore durante l'avvio: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"Interface startup failed: {ex.Message}");
+            ShowNotification($"Startup error: {ex.Message}", NotificationKind.Error);
             UpdateUiState();
         }
     }
@@ -197,7 +197,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _logger.Warning($"Impossibile salvare lo screenshot diagnostico: {ex.Message}");
+            _logger.Warning($"Unable to save diagnostic screenshot: {ex.Message}");
         }
     }
 
@@ -237,10 +237,10 @@ public partial class MainWindow : Window
             icon ??= System.Drawing.SystemIcons.Shield;
 
             _trayMenu = new Forms.ContextMenuStrip();
-            var openItem = new Forms.ToolStripMenuItem("Apri finestra");
+            var openItem = new Forms.ToolStripMenuItem("Open window");
             openItem.Font = new System.Drawing.Font(openItem.Font, System.Drawing.FontStyle.Bold);
             openItem.Click += (_, _) => Dispatcher.BeginInvoke(new Action(RestoreFromTray));
-            var exitItem = new Forms.ToolStripMenuItem("Esci");
+            var exitItem = new Forms.ToolStripMenuItem("Exit");
             exitItem.Click += (_, _) => Dispatcher.BeginInvoke(new Action(() => _ = RequestExitAsync()));
             _trayMenu.Items.Add(openItem);
             _trayMenu.Items.Add(new Forms.ToolStripSeparator());
@@ -257,7 +257,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _logger.Warning($"Impossibile creare l'icona nell'area di notifica: {ex.Message}");
+            _logger.Warning($"Unable to create notification area icon: {ex.Message}");
             DisposeTrayIcon();
         }
     }
@@ -286,13 +286,13 @@ public partial class MainWindow : Window
         try
         {
             _monitor.Start(_settings.ProtectedFolder);
-            _logger.Info($"Monitoraggio della cartella attivo (FileSystemWatcher): {_settings.ProtectedFolder}");
+            _logger.Info($"Folder monitoring active (FileSystemWatcher): {_settings.ProtectedFolder}");
             return true;
         }
         catch (Exception ex)
         {
-            _logger.Warning($"Monitoraggio in tempo reale non disponibile: {ex.Message} La scansione periodica resta attiva.");
-            ShowNotification($"Monitoraggio in tempo reale non disponibile: {ex.Message}", NotificationKind.Warning);
+            _logger.Warning($"Real-time monitoring unavailable: {ex.Message} Periodic scanning remains active.");
+            ShowNotification($"Real-time monitoring unavailable: {ex.Message}", NotificationKind.Warning);
             return false;
         }
     }
@@ -324,7 +324,7 @@ public partial class MainWindow : Window
                 _trayIcon.ShowBalloonTip(
                     3500,
                     "FolderWall",
-                    "L'applicazione continua a funzionare nell'area di notifica. Fai doppio clic sull'icona per riaprirla.",
+                    "The application is still running in the notification area. Double-click its icon to reopen it.",
                     Forms.ToolTipIcon.Info);
                 _trayHintShown = true;
             }
@@ -382,7 +382,7 @@ public partial class MainWindow : Window
         if (_isBusy)
         {
             RestoreFromTray();
-            ShowNotification("Attendere la fine dell'operazione in corso prima di uscire.", NotificationKind.Warning);
+            ShowNotification("Wait for the current operation to finish before exiting.", NotificationKind.Warning);
             return;
         }
 
@@ -391,7 +391,7 @@ public partial class MainWindow : Window
         if (hasRules)
         {
             var answer = MessageBox.Show(
-                "Uscire dall'applicazione?\n\nLe regole del blocco Internet restano attive nel firewall di Windows, ma il monitoraggio automatico si interrompe fino al prossimo avvio.",
+                "Exit the application?\n\nNetwork blocking rules remain active in Windows Firewall. Automatic monitoring stops until the next launch.",
                 "FolderWall",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
@@ -412,7 +412,7 @@ public partial class MainWindow : Window
             }
 
             _isClosingForExit = true;
-            _logger.Info("Uscita richiesta dall'utente. Le regole firewall non vengono modificate.");
+            _logger.Info("Exit requested by user. Firewall rules are unchanged.");
             _periodicTimer.Stop();
             _monitor.Dispose();
             DisposeTrayIcon();
@@ -421,7 +421,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            _logger.Error($"Errore durante la chiusura: {ex.Message}");
+            _logger.Error($"Shutdown error: {ex.Message}");
         }
         finally
         {
@@ -439,13 +439,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        _logger.Info($"Variazione rilevata nella cartella protetta: {reason}");
-        Dispatcher.BeginInvoke(new Action(() => _ = AutoRefreshAsync("monitoraggio cartella")));
+        _logger.Info($"Change detected in protected folder: {reason}");
+        Dispatcher.BeginInvoke(new Action(() => _ = AutoRefreshAsync("folder monitoring")));
     }
 
     private void FolderMonitor_WatcherError(Exception exception)
     {
-        _logger.Warning($"Errore del FileSystemWatcher: {exception.Message}");
+        _logger.Warning($"FileSystemWatcher error: {exception.Message}");
     }
 
     private void PeriodicTimer_Tick(object? sender, EventArgs e)
@@ -454,6 +454,6 @@ public partial class MainWindow : Window
         {
             return;
         }
-        _ = AutoRefreshAsync("scansione periodica di controllo");
+        _ = AutoRefreshAsync("periodic verification scan");
     }
 }

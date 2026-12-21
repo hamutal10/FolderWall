@@ -12,13 +12,13 @@ public sealed class RuleHealthToLabelConverter : IValueConverter
         return value is RuleHealth health
             ? health switch
             {
-                RuleHealth.Active => "Bloccato",
-                RuleHealth.Missing => "Mancante",
-                RuleHealth.Invalid => "Non corretta",
-                RuleHealth.Error => "Errore",
-                _ => "Non verificato"
+                RuleHealth.Active => "Blocked",
+                RuleHealth.Missing => "Missing",
+                RuleHealth.Invalid => "Invalid",
+                RuleHealth.Error => "Error",
+                _ => "Not verified"
             }
-            : "Non verificato";
+            : "Not verified";
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>

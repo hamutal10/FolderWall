@@ -71,7 +71,7 @@ public sealed class AutoStartService
             using var process = new Process { StartInfo = startInfo };
             if (!process.Start())
             {
-                return new AutoStartResult { Success = false, Message = "Impossibile avviare PowerShell per l'avvio automatico." };
+                return new AutoStartResult { Success = false, Message = "Unable to start PowerShell for startup configuration." };
             }
 
             using var cancellationRegistration = cancellationToken.Register(() =>
@@ -97,7 +97,7 @@ public sealed class AutoStartService
 
             if (process.ExitCode == 0)
             {
-                return new AutoStartResult { Success = true, Message = string.IsNullOrWhiteSpace(stdout) ? "Operazione completata." : stdout };
+                return new AutoStartResult { Success = true, Message = string.IsNullOrWhiteSpace(stdout) ? "Operation completed." : stdout };
             }
 
             var detail = string.IsNullOrWhiteSpace(stderr) ? stdout : stderr;
@@ -105,7 +105,7 @@ public sealed class AutoStartService
             return new AutoStartResult
             {
                 Success = false,
-                Message = string.IsNullOrWhiteSpace(detail) ? $"Operazione non riuscita (codice {process.ExitCode})." : detail
+                Message = string.IsNullOrWhiteSpace(detail) ? $"Operation failed (code {process.ExitCode})." : detail
             };
         }
         catch (OperationCanceledException)
@@ -122,7 +122,7 @@ public sealed class AutoStartService
     {
         if (string.IsNullOrWhiteSpace(text))
         {
-            return "Operazione non riuscita.";
+            return "Operation failed.";
         }
         if (!text.Contains("#< CLIXML", StringComparison.Ordinal))
         {

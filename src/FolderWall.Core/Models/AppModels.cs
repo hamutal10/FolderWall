@@ -22,8 +22,8 @@ public sealed record LogEntry(DateTimeOffset Timestamp, LogLevel Level, string M
     {
         LogLevel.Info => "INFO",
         LogLevel.Success => "OK",
-        LogLevel.Warning => "AVVISO",
-        LogLevel.Error => "ERRORE",
+        LogLevel.Warning => "WARN",
+        LogLevel.Error => "ERROR",
         _ => "INFO"
     };
 }

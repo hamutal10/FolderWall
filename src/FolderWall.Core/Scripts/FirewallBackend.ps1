@@ -72,9 +72,9 @@ function Add-OperationError {
 function Get-AppRules {
     param([string]$GroupName)
 
-    # Get-NetFirewallRule genera un errore non terminante quando il gruppo non
+    # Get-NetFirewallRule genera un error non terminante quando il gruppo non
     # esiste ancora (situazione normale prima della prima attivazione). Quello
-    # specifico "non trovato" va ignorato; altri errori reali vanno propagati.
+    # specifico "not found" va ignorato; additional errori reali vanno propagati.
     $getErrors = @()
     $found = @(Get-NetFirewallRule -Group $GroupName -ErrorAction SilentlyContinue -ErrorVariable +getErrors)
     foreach ($err in @($getErrors)) {
@@ -168,7 +168,7 @@ function Invoke-Inspect {
         $serviceRunning = ([string]$service.Status -eq 'Running')
     }
     catch {
-        $readErrors.Add("Servizio mpssvc: $($_.Exception.Message)")
+        $readErrors.Add("mpssvc service: $($_.Exception.Message)")
     }
 
     if ($includeConflicts -and $Request.Programs) {
@@ -216,7 +216,7 @@ function Invoke-Inspect {
                 }
             }
             catch {
-                $readErrors.Add("Ricerca regole Allow preesistenti: $($_.Exception.Message)")
+                $readErrors.Add("Searching existing Allow rules: $($_.Exception.Message)")
             }
         }
     }
@@ -241,14 +241,14 @@ function Get-RuleWireFields {
     $direction = [string]$Item.Direction
 
     if ([string]::IsNullOrWhiteSpace($name) -or [string]::IsNullOrWhiteSpace($program)) {
-        throw 'Voce di regola incompleta.'
+        throw 'Incomplete rule entry.'
     }
     if ($direction -ne 'Inbound' -and $direction -ne 'Outbound') {
-        throw "Direzione non valida per $name : $direction"
+        throw "Invalid direction for $name : $direction"
     }
     # Windows PowerShell 5.1 (.NET Framework) non espone Path.IsPathFullyQualified.
     if ($program -notmatch '^[A-Za-z]:\\') {
-        throw "Percorso programma non assoluto per $name : $program"
+        throw "Program path is not absolute for $name : $program"
     }
 
     return [ordered]@{
@@ -281,7 +281,7 @@ function Invoke-ApplyPlan {
             $fields = Get-RuleWireFields -Item $raw -Group $group
             $existing = Get-NetFirewallRule -Name $fields.Name -ErrorAction Stop
             if ([string]$existing.Group -ne $group) {
-                throw "Rifiutato l'aggiornamento: la regola non appartiene al gruppo $group."
+                throw "Update refused. Rule does not belong to group $group."
             }
             Set-NetFirewallRule `
                 -Name $fields.Name `
@@ -333,7 +333,7 @@ function Invoke-ApplyPlan {
         try {
             $existing = Get-NetFirewallRule -Name $target -ErrorAction Stop
             if ([string]$existing.Group -ne $group) {
-                throw "Rifiutata la rimozione: la regola non appartiene al gruppo $group."
+                throw "Removal refused. Rule does not belong to group $group."
             }
             Remove-NetFirewallRule -Name $target -ErrorAction Stop
             $removed++
@@ -368,7 +368,7 @@ function Invoke-RemoveGroup {
         $target = [string]$rule.Name
         try {
             if ([string]$rule.Group -ne $group) {
-                throw "Rifiutata la rimozione: la regola non appartiene al gruppo $group."
+                throw "Removal refused. Rule does not belong to group $group."
             }
             Remove-NetFirewallRule -Name $target -ErrorAction Stop
             $removed++
@@ -393,17 +393,17 @@ try {
     $group = [string]$request.Group
 
     if ([string]::IsNullOrWhiteSpace($group)) {
-        throw 'Gruppo firewall mancante nella richiesta.'
+        throw 'Firewall group missing from request.'
     }
     if ($group -notmatch '^[A-Za-z0-9_.-]+$') {
-        throw "Nome gruppo non valido: $group"
+        throw "Invalid group name: $group"
     }
 
     switch ($action) {
         'Inspect' { Invoke-Inspect -Request $request }
         'ApplyPlan' { Invoke-ApplyPlan -Request $request }
         'RemoveGroup' { Invoke-RemoveGroup -Request $request }
-        default { throw "Azione backend sconosciuta: $action" }
+        default { throw "Unknown backend action: $action" }
     }
     exit 0
 }

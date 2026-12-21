@@ -21,7 +21,7 @@ public static class RuleVerifier
                 {
                     Expected = spec,
                     Health = RuleHealth.Missing,
-                    Issues = ["Regola mancante."]
+                    Issues = ["Missing rule."]
                 });
                 continue;
             }
@@ -32,7 +32,7 @@ public static class RuleVerifier
                 {
                     Expected = spec,
                     Health = RuleHealth.Invalid,
-                    Issues = [$"Trovate {matches.Count} regole con lo stesso nome; ne e attesa una sola."],
+                    Issues = [$"Found {matches.Count} rules with the same name. Expected one."],
                     ActualRule = matches[0]
                 });
                 continue;
@@ -57,24 +57,24 @@ public static class RuleVerifier
         var globalIssues = new List<string>();
         if (snapshot.ReadErrors.Count > 0)
         {
-            globalIssues.AddRange(snapshot.ReadErrors.Select(e => $"Lettura regole incompleta: {e}"));
+            globalIssues.AddRange(snapshot.ReadErrors.Select(e => $"Incomplete rule read: {e}"));
         }
 
         if (!snapshot.ServiceRunning)
         {
-            globalIssues.Add("Il servizio Windows Defender Firewall (mpssvc) non risulta in esecuzione.");
+            globalIssues.Add("The Windows Defender Firewall service (mpssvc) is not running.");
         }
 
         var allProfilesEnabled = snapshot.Profiles.Count > 0 && snapshot.Profiles.All(p => p.Enabled);
         if (snapshot.Profiles.Count == 0)
         {
-            globalIssues.Add("Stato dei profili del firewall non disponibile.");
+            globalIssues.Add("Firewall profile status unavailable.");
         }
         else
         {
             foreach (var profile in snapshot.Profiles.Where(p => !p.Enabled))
             {
-                globalIssues.Add($"Windows Firewall e disattivato per il profilo {profile.Name}: le regole non vengono applicate su quel profilo.");
+                globalIssues.Add($"Windows Firewall is disabled for profile {profile.Name}: rules are not applied to that profile.");
             }
         }
 
@@ -132,37 +132,37 @@ public static class RuleVerifier
 
         if (!actual.Enabled)
         {
-            issues.Add("Enabled non e True.");
+            issues.Add("Enabled is not True.");
         }
 
         if (!string.Equals(actual.Action, "Block", StringComparison.OrdinalIgnoreCase))
         {
-            issues.Add($"Azione errata: attesa Block, trovata '{actual.Action}'.");
+            issues.Add($"Invalid action. Expected Block, found '{actual.Action}'.");
         }
 
         if (!string.Equals(actual.Direction, expected.Direction.ToString(), StringComparison.OrdinalIgnoreCase))
         {
-            issues.Add($"Direzione errata: attesa {expected.Direction}, trovata '{actual.Direction}'.");
+            issues.Add($"Invalid direction. Expected {expected.Direction}, found '{actual.Direction}'.");
         }
 
         if (!string.Equals(actual.Group, expected.Group, StringComparison.OrdinalIgnoreCase))
         {
-            issues.Add($"Gruppo errato: atteso {expected.Group}, trovato '{actual.Group}'.");
+            issues.Add($"Invalid group. Expected {expected.Group}, found '{actual.Group}'.");
         }
 
         if (!IsProfileAny(actual.Profile))
         {
-            issues.Add($"Profilo errato: atteso Any, trovato '{actual.Profile}'.");
+            issues.Add($"Invalid profile. Expected Any, found '{actual.Profile}'.");
         }
 
         if (!IsProtocolAny(actual.Protocol))
         {
-            issues.Add($"Protocollo errato: atteso Any, trovato '{actual.Protocol}'.");
+            issues.Add($"Invalid protocol. Expected Any, found '{actual.Protocol}'.");
         }
 
         if (!PathsEqual(actual.Program, expected.ProgramPath))
         {
-            issues.Add($"Percorso programma errato: atteso '{expected.ProgramPath}', trovato '{actual.Program}'.");
+            issues.Add($"Invalid program path. Expected '{expected.ProgramPath}', found '{actual.Program}'.");
         }
 
         return issues;

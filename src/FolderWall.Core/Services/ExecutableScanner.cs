@@ -23,14 +23,14 @@ public class ExecutableScanner
     {
         if (string.IsNullOrWhiteSpace(folderPath))
         {
-            throw new ArgumentException("Percorso cartella mancante.", nameof(folderPath));
+            throw new ArgumentException("Folder path is missing.", nameof(folderPath));
         }
 
         var fullRoot = Path.GetFullPath(folderPath.Trim().Trim('"'));
         var extendedRoot = ToExtendedPath(fullRoot);
         if (!Directory.Exists(extendedRoot))
         {
-            throw new DirectoryNotFoundException($"Cartella non trovata: {FromExtendedPath(fullRoot)}");
+            throw new DirectoryNotFoundException($"Folder not found: {FromExtendedPath(fullRoot)}");
         }
 
         var started = Stopwatch.StartNew();
@@ -98,7 +98,7 @@ public class ExecutableScanner
                         {
                             issues.Add(new ScanIssue(
                                 FromExtendedPath(entry),
-                                $"Impossibile leggere gli attributi: {ex.Message}",
+                                $"Unable to read attributes: {ex.Message}",
                                 ScanIssueSeverity.Error));
                             continue;
                         }
@@ -112,8 +112,8 @@ public class ExecutableScanner
                             issues.Add(new ScanIssue(
                                 FromExtendedPath(entry),
                                 isDirectory
-                                    ? "Collegamento simbolico o giunzione di directory ignorato per evitare loop."
-                                    : "Collegamento simbolico di file ignorato: il file di destinazione potrebbe essere fuori dalla cartella.",
+                                    ? "Directory symbolic link or junction skipped to prevent loops."
+                                    : "File symbolic link skipped. Target may be outside the folder.",
                                 ScanIssueSeverity.Warning));
                             continue;
                         }
@@ -142,7 +142,7 @@ public class ExecutableScanner
                 {
                     issues.Add(new ScanIssue(
                         currentDirectory,
-                        $"Cartella non leggibile o accesso negato: {ex.Message}",
+                        $"Folder unreadable or access denied: {ex.Message}",
                         ScanIssueSeverity.Error));
                 }
 
@@ -170,7 +170,7 @@ public class ExecutableScanner
         }
         catch (Exception ex) when (IsRecoverable(ex))
         {
-            issues.Add(new ScanIssue(FromExtendedPath(fullRoot), $"Scansione interrotta: {ex.Message}", ScanIssueSeverity.Error));
+            issues.Add(new ScanIssue(FromExtendedPath(fullRoot), $"Scan interrupted: {ex.Message}", ScanIssueSeverity.Error));
             started.Stop();
             return new ScanResult
             {

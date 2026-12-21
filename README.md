@@ -2,31 +2,51 @@
 
 # FolderWall
 
-Block inbound and outbound traffic for programs in a folder and its subfolders using Windows Firewall. The interface is in Italian.
+Block inbound and outbound traffic for programs in a folder and its subfolders using Windows Firewall. The app and documentation are in English.
 
-[Scarica per Windows x64](https://github.com/hamutal10/FolderWall/releases/latest) · [Architettura](docs/ARCHITECTURE.md) · [Licenza MIT](LICENSE)
+[Download for Windows x64](https://github.com/hamutal10/FolderWall/releases/latest) · [Architecture](docs/ARCHITECTURE.md) · [MIT license](LICENSE)
 
-## Come si usa
+## Getting started
 
-1. Estrai lo ZIP in una cartella scrivibile riservata al tuo utente e apri `FolderWall.exe`. Il pacchetto include il runtime .NET.
-2. Premi **Cambia cartella** e scegli la cartella di un programma. Controlla l'elenco dei file `.exe`, `.com` e `.scr` trovati anche nelle sottocartelle. La scansione ignora i collegamenti simbolici e le giunzioni incontrati.
-3. Premi **Attiva blocco Internet** e autorizza la modifica come amministratore. Per ogni percorso FolderWall crea due regole nel gruppo `FolderWall`, una in ingresso e una in uscita.
-4. Per ripristinare le connessioni o scegliere un'altra cartella, premi **Disattiva blocco Internet**. Fallo anche prima di eliminare l'app. Le regole restano attive quando chiudi la finestra o esci.
+1. Extract the portable ZIP into a private, writable folder and open **FolderWall.exe**. The .NET runtime is included.
+2. Click **Choose folder** and select a program's folder. Review the detected `.exe`, `.com` and `.scr` files, including those in subfolders.
+3. Click **Enable network block** and approve the administrator prompt. FolderWall creates an inbound and an outbound blocking rule for each executable path.
+4. Click **Disable network block** to restore connectivity or select another folder. Disable blocking before removing the app. Existing rules remain active when you close the window or exit.
 
-**Il blocco riguarda anche la rete locale.** Evita le cartelle di sistema e le radici dei dischi. Aggiornamenti, sincronizzazione e servizi di rete dei programmi selezionati possono interrompersi.
+**Blocking also affects your local network.** Avoid system folders and drive roots. Updates, synchronization and network features of selected programs may stop working.
 
-## Cosa copre il blocco
+## Screenshots
 
-FolderWall gestisce una cartella alla volta. Mentre è in esecuzione monitora le modifiche e ripete la scansione periodicamente. Un file nuovo può comunicare prima che venga applicata la sua regola. I programmi esterni alla cartella, inclusi interpreti e servizi usati da altre applicazioni, possono ancora comunicare. La verifica controlla le regole e lo stato del firewall senza simulare traffico.
+Screenshots are captured from the English Windows build. The initial screen lets you select a folder before scanning or applying rules.
 
-Richiede Windows 10 o 11 x64, Windows PowerShell con NetSecurity e Windows Firewall attivo. L'eseguibile è privo di firma digitale. Confronta il risultato di `Get-FileHash .\\FolderWall.exe` con SHA256SUMS.txt. Conserva la cartella portable in un percorso privato, soprattutto se abiliti l'avvio automatico con privilegi elevati.
+![FolderWall initial screen](https://github.com/hamutal10/FolderWall/releases/download/v1.0.1/FolderWall-1.0.1-start.png)
 
-## Compilazione e test
+![FolderWall after scanning a sample folder](https://github.com/hamutal10/FolderWall/releases/download/v1.0.1/FolderWall-1.0.1-scan.png)
 
-Su Windows con SDK .NET 8 (8.0.4xx), dalla radice del progetto esegui in PowerShell
+## Features and scope
+
+- Manages one selected folder at a time, including subfolders.
+- Creates inbound and outbound Block rules in the dedicated `FolderWall` group.
+- Monitors file changes while running and repeats scans periodically.
+- Supports elevated startup with Windows, activity logs and log export.
+- Skips symbolic links and junctions encountered during scanning.
+
+A new executable may connect before its rule is applied. External programs, interpreters and services used by an application may still communicate. Verification checks firewall rules and service status without generating test traffic.
+
+Requires Windows 10 or 11 x64, Windows PowerShell with NetSecurity, and an active Windows Firewall. The executable is unsigned. Compare `Get-FileHash .\FolderWall.exe` with the included `SHA256SUMS.txt`. Keep the portable folder private, especially when enabling elevated startup.
+
+## Building and testing
+
+With .NET SDK 8 (8.0.4xx) installed on Windows, run from the project root in PowerShell
 
 ```powershell
-.\\scripts\\build.ps1
+.\scripts\build.ps1
 ```
 
-Lo script compila l'app WPF, esegue i test unitari e crea lo ZIP portable in `dist`. I test di integrazione sono separati e modificano temporaneamente il firewall. Eseguili soltanto in un ambiente Windows di prova con privilegi amministrativi.
+The script builds the WPF app, runs the unit tests and creates a portable ZIP in `dist`. Integration tests modify firewall rules temporarily and require an elevated Windows test environment.
+
+GitHub Actions runs Windows build and unit checks on pushes and pull requests. A manually triggered run also builds, verifies and publishes the version declared in the app project.
+
+## License
+
+[MIT](LICENSE)

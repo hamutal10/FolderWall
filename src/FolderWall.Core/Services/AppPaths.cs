@@ -59,7 +59,7 @@ public sealed class AppPaths
         var assembly = typeof(AppPaths).Assembly;
         const string resourceName = "FolderWall.Core.Scripts.FirewallBackend.ps1";
         using var stream = assembly.GetManifestResourceStream(resourceName)
-            ?? throw new InvalidOperationException($"Risorsa incorporata mancante: {resourceName}");
+            ?? throw new InvalidOperationException($"Missing embedded resource: {resourceName}");
         using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         return reader.ReadToEnd();
     }
@@ -88,7 +88,7 @@ public sealed class AppPaths
 
             if (attempt > 0)
             {
-                throw new InvalidOperationException("Lo script del backend risulta alterato: operazione annullata.");
+                throw new InvalidOperationException("Backend script has been modified. Operation cancelled.");
             }
             EnsureBackendScript();
         }

@@ -1,33 +1,23 @@
-# Architettura
+# Architecture
 
-## Progetti
+FolderWall uses a WPF desktop interface, a .NET core library and a Windows PowerShell NetSecurity backend.
 
-- **Core** (`net8.0`): modelli, scansione, generazione regole, verifica, backend PowerShell, logger, monitor, impostazioni, avvio automatico.
-- **App** (`net8.0-windows`, WPF, `UseWindowsForms` solo per `NotifyIcon`/`FolderBrowserDialog`): UI, elevazione, tray.
-- **Tests** (`net8.0`, console): harness self-contained senza framework esterni; `--integration` per i test reali.
+## Scan and rule lifecycle
 
-## Flusso
+ExecutableScanner recursively finds .exe, .com and .scr files in the selected folder. It records access errors, skips reparse points and reports progress. RuleCatalog creates two expected rules per absolute executable path, using deterministic names derived from the root and file path.
 
-1. `ExecutableScanner` percorre la cartella con stack iterativo e percorso esteso, saltando i reparse point e registrando errori senza abortire.
-2. `RuleCatalog` genera due `RuleSpec` per eseguibile: nomi `FolderWall_<rootHash>_<fileHash>_{IN|OUT}`, gruppo `FolderWall`, Block/Any/Any.
-3. `PowerShellFirewallBackend` scrive una richiesta JSON temporanea ed esegue `FirewallBackend.ps1` con Windows PowerShell 5.1. Il backend usa esclusivamente i cmdlet NetSecurity e comunica eventi di avanzamento/risultato tramite righe `FolderWall_EVENT:`/`FolderWall_RESULT:`.
-4. `RuleVerifier` confronta snapshot e regole attese (presenza, Enabled, Action, Direction, Profile, Protocol, Program, Group); produce piano Create/Update/Remove. `ProtectionService` orchestra ispezione → piano → applicazione → ri-verifica.
-5. `MainWindow` (WPF) usa `SemaphoreSlim` per serializzare le operazioni; `FileSystemWatcher` con debounce e timer periodico richiamano la riconciliazione. Tutte le chiamate firewall avvengono fuori dal thread UI tramite `Task`/`Progress<T>`.
-6. Elevazione: manifest `asInvoker`. Se non elevati, solo le azioni firewall chiamano `ShellExecute runas` sul medesimo exe con `--pending-action`; l'istanza normale si chiude e quella elevata esegue l'azione.
-7. `AutoStartService`: Scheduled Task al logon `FolderWall-AutoStart`, `RunLevel Highest`, `LogonType Interactive`, argomenti `--autostart --minimized`.
+ProtectionService compares expected rules with the current firewall state. It creates missing rules, repairs invalid rules and removes obsolete rules within the app's group. RuleVerifier checks direction, action, program path, profile, protocol and enabled state, plus firewall service and profile status.
 
-## Gestione errori
+PowerShellFirewallBackend communicates with the embedded FirewallBackend.ps1 through temporary JSON requests and structured progress and result events. The app requests UAC elevation when a privileged operation is needed.
 
-- Scansione: errori di accesso/lettura per cartella o file → `ScanIssue` con gravità Error, log, il resto prosegue.
-- Backend: ogni operazione su regola è in try/catch; errori accumulati in `Errors` e `Success=false`; C# convalida il risultato JSON e verifica lo stato finale.
-- Avvio/eccezioni UI: `DispatcherUnhandledException` registra e mostra messaggio senza uscire.
-- Log: file condiviso in lettura/scrittura, best-effort; export manuale.
+## Monitoring and storage
 
-## Dati
+FolderMonitor uses FileSystemWatcher with debouncing. Periodic full scans provide an additional check. Monitoring runs while the app is running. Existing firewall rules persist after it exits.
 
-In `%LOCALAPPDATA%\FolderWall` oppure `data\` accanto all'exe se esiste `portable.flag`:
-`settings.json`, `logs\FolderWall.log`, `engine\FirewallBackend.ps1`, `requests\`.
+Settings, logs and the extracted backend live under %LOCALAPPDATA%\FolderWall, or under data next to the executable when portable.flag is present. The FolderWall_DATA_DIR environment variable can override the data location.
 
-## Cosa non fa
+AutoStartService manages an optional elevated logon task named FolderWall-AutoStart. Firewall rules are in the FolderWall group.
 
-Non crea regole generiche, non usa wildcard, non modifica profili firewall/registro/servizi, non blocca processi fuori dalla cartella, non è una sandbox. La verifica è configurazionale e non sostituisce una prova di traffico o un isolamento di rete.
+## Verification
+
+Unit tests cover rule generation, reconciliation, verification, scanning, monitoring, settings and logs. Integration tests exercise actual Windows firewall operations in an elevated test environment. The screenshot command captures the real WPF window and exits without enabling network blocking.

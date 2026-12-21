@@ -26,7 +26,7 @@ public partial class MainWindow
     private static readonly SolidColorBrush InfoTextBrush = BrushFrom("#7DD3FC");
     private static readonly SolidColorBrush MutedBrush = BrushFrom("#64748B");
 
-    private static readonly CultureInfo ItalianCulture = CultureInfo.GetCultureInfo("it-IT");
+    private static readonly CultureInfo EnglishCulture = CultureInfo.GetCultureInfo("en-US");
 
     private static SolidColorBrush BrushFrom(string hex)
     {
@@ -59,7 +59,7 @@ public partial class MainWindow
         }
         catch
         {
-            // Un errore della console non deve interrompere l'operazione.
+            // Un error della console non deve interrompere l'operazione.
         }
     }
 
@@ -117,7 +117,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            _logger.Warning($"Impostazioni non salvate: {ex.Message}");
+            _logger.Warning($"Settings could not be saved: {ex.Message}");
             return false;
         }
     }
@@ -129,13 +129,13 @@ public partial class MainWindow
         {
             BusyPanel.Visibility = Visibility.Visible;
             SetStatus(
-                "OPERAZIONE IN CORSO",
-                progressText ?? "Aggiornamento dello stato della protezione…",
+                "OPERATION IN PROGRESS",
+                progressText ?? "Refreshing protection status…",
                 "#7DD3FC", "#102B45", "#1E5A7A");
             ProgressBar.IsIndeterminate = true;
             ProgressBar.Maximum = 1;
             ProgressBar.Value = 0;
-            TxtProgress.Text = progressText ?? "Operazione in corso…";
+            TxtProgress.Text = progressText ?? "Operation in progress…";
             TxtProgressCounter.Text = string.Empty;
         }
         else
@@ -154,7 +154,7 @@ public partial class MainWindow
         {
             return;
         }
-        TxtProgress.Text = $"Scansione: {progress.ItemsSeen.ToString("N0", ItalianCulture)} elementi esaminati · {progress.ExecutablesFound} eseguibili individuati";
+        TxtProgress.Text = $"Scan: {progress.ItemsSeen.ToString("N0", EnglishCulture)} items scanned · {progress.ExecutablesFound} executables found";
         TxtProgressCounter.Text = string.Empty;
     }
 
@@ -173,62 +173,62 @@ public partial class MainWindow
         {
             ProgressBar.IsIndeterminate = true;
             TxtProgress.Text = progress.Phase.Equals("Remove", StringComparison.OrdinalIgnoreCase)
-                ? "Rimozione completata. Aggiornamento dello stato del firewall…"
-                : "Regole applicate. Verifica finale dello stato del firewall…";
+                ? "Removal complete. Refreshing firewall status…"
+                : "Rules applied. Performing final firewall verification…";
             return;
         }
         TxtProgress.Text = progress.Phase.Equals("Remove", StringComparison.OrdinalIgnoreCase)
-            ? "Rimozione delle regole dell'applicazione…"
+            ? "Removing application rules…"
             : progress.Operation switch
             {
-                "Create" => "Creazione delle nuove regole firewall…",
-                "Update" => "Verifica e ripristino delle regole esistenti…",
-                "Remove" => "Rimozione delle regole obsolete…",
-                _ => "Aggiornamento delle regole firewall…"
+                "Create" => "Creating new firewall rules…",
+                "Update" => "Verifying and repairing existing rules…",
+                "Remove" => "Removing obsolete rules…",
+                _ => "Updating firewall rules…"
             };
     }
 
     private void UpdateUiState()
     {
         TxtFolder.Text = string.IsNullOrWhiteSpace(_settings.ProtectedFolder)
-            ? "Seleziona la cartella da proteggere" : _settings.ProtectedFolder;
+            ? "Choose a folder to protect" : _settings.ProtectedFolder;
 
         var exeCount = _lastScan?.Executables.Count ?? 0;
-        TxtExecutables.Text = _lastScan is null ? "—" : exeCount.ToString("N0", ItalianCulture);
-        TxtTableCount.Text = exeCount.ToString("N0", ItalianCulture);
+        TxtExecutables.Text = _lastScan is null ? "—" : exeCount.ToString("N0", EnglishCulture);
+        TxtTableCount.Text = exeCount.ToString("N0", EnglishCulture);
 
         var report = _isElevated ? _lastReport : null;
         if (report is not null)
         {
-            TxtRules.Text = report.ActiveRuleCount.ToString("N0", ItalianCulture);
-            TxtRules.ToolTip = $"Regole conformi: {report.ActiveRuleCount} su {report.ExpectedRuleCount} previste.";
+            TxtRules.Text = report.ActiveRuleCount.ToString("N0", EnglishCulture);
+            TxtRules.ToolTip = $"Compliant rules: {report.ActiveRuleCount} out of {report.ExpectedRuleCount} expected.";
             TxtRules.Foreground = report.ActiveRuleCount > 0 ? AccentTextBrush : NeutralTextBrush;
 
             var blocked = CountFullyBlockedPrograms(report);
-            TxtBlocked.Text = blocked.ToString("N0", ItalianCulture);
+            TxtBlocked.Text = blocked.ToString("N0", EnglishCulture);
             TxtBlocked.Foreground = blocked > 0 ? AccentTextBrush : NeutralTextBrush;
         }
         else
         {
             TxtRules.Text = "—";
-            TxtRules.ToolTip = "Numero di regole firewall conformi. Richiede privilegi amministratore.";
+            TxtRules.ToolTip = "Number of compliant firewall rules. Requires administrator privileges.";
             TxtRules.Foreground = NeutralTextBrush;
             TxtBlocked.Text = "—";
             TxtBlocked.Foreground = NeutralTextBrush;
         }
 
         var errors = ComputeErrorCount();
-        TxtErrors.Text = _lastScan is null && report is null ? "—" : errors.ToString("N0", ItalianCulture);
+        TxtErrors.Text = _lastScan is null && report is null ? "—" : errors.ToString("N0", EnglishCulture);
         TxtErrors.Foreground = errors > 0 ? DangerTextBrush : NeutralTextBrush;
-        TxtErrors.ToolTip = "Errori di scansione, errori del backend firewall e, se il blocco è richiesto, regole mancanti o non conformi.";
+        TxtErrors.ToolTip = "Scan errors, firewall backend errors and missing or invalid rules when blocking is requested.";
 
         TxtLastScan.Text = _lastScan is null
             ? "—"
-            : _lastScan.Timestamp.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss", CultureInfo.InvariantCulture);
+            : _lastScan.Timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
         TxtAdminMode.Text = _isElevated
-            ? "AMMINISTRATORE · privilegi attivi"
-            : "UTENTE STANDARD · elevazione su richiesta";
+            ? "ADMINISTRATOR · elevated privileges"
+            : "STANDARD USER · elevation on demand";
         TxtAdminMode.Foreground = _isElevated ? AccentTextBrush : WarningTextBrush;
 
         UpdateMonitorIndicator();
@@ -241,8 +241,8 @@ public partial class MainWindow
         var running = _monitor.IsRunning;
         MonitorDot.Fill = running ? AccentTextBrush : MutedBrush;
         TxtMonitorState.Text = running
-            ? "Monitoraggio in tempo reale attivo"
-            : "Monitoraggio in tempo reale non attivo";
+            ? "Real-time monitoring active"
+            : "Real-time monitoring inactive";
         TxtMonitorState.Foreground = running ? AccentTextBrush : MutedBrush;
     }
 
@@ -276,15 +276,15 @@ public partial class MainWindow
             if (_settings.ProtectionRequested)
             {
                 SetStatus(
-                    "PRIVILEGI AMMINISTRATORE RICHIESTI",
-                    "Il blocco risulta configurato. Per verificare le regole e riprendere il monitoraggio automatico, usa un comando di protezione e approva la richiesta di elevazione.",
+                    "ADMINISTRATOR PRIVILEGES REQUIRED",
+                    "Blocking is configured. Use a protection command and approve elevation to verify rules and resume automatic monitoring.",
                     "#FCD34D", "#3B2C14", "#7A5514");
             }
             else
             {
                 SetStatus(
-                    "PROTEZIONE NON ATTIVA",
-                    "Il blocco non è attivo. Puoi scansionare la cartella anche senza privilegi amministratore; per applicare le regole serve l'elevazione.",
+                    "PROTECTION INACTIVE",
+                    "Blocking is inactive. Scanning is available without administrator privileges. Elevation is required to apply rules.",
                     "#FCA5A5", "#3B1823", "#7F1D1D");
             }
             return;
@@ -293,8 +293,8 @@ public partial class MainWindow
         if (_lastReport is null)
         {
             SetStatus(
-                "VERIFICA IN CORSO",
-                "Lettura dello stato di Windows Defender Firewall e delle regole dell'applicazione…",
+                "VERIFICATION IN PROGRESS",
+                "Reading Windows Defender Firewall status and application rules…",
                 "#7DD3FC", "#102B45", "#1E5A7A");
             return;
         }
@@ -303,8 +303,8 @@ public partial class MainWindow
         if (!report.ServiceRunning || !report.AllProfilesEnabled)
         {
             SetStatus(
-                "PROTEZIONE NON FUNZIONANTE",
-                "Windows Defender Firewall o il servizio mpssvc non risultano attivi su tutti i profili. Le regole presenti non possono essere applicate correttamente.",
+                "PROTECTION NOT WORKING",
+                "Windows Defender Firewall or the mpssvc service is inactive. Existing rules cannot be applied correctly.",
                 "#FCA5A5", "#3B1823", "#7F1D1D");
             return;
         }
@@ -314,15 +314,15 @@ public partial class MainWindow
             if (report.InvalidRuleCount > 0)
             {
                 SetStatus(
-                    "PROTEZIONE NON CONFORME",
-                    $"Nessuna regola è conforme all'atteso; {report.InvalidRuleCount} regole presenti hanno impostazioni errate. Usa AGGIORNA PROTEZIONE o VERIFICA REGOLE FIREWALL.",
+                    "PROTECTION NEEDS ATTENTION",
+                    $"No rules match the expected configuration; {report.InvalidRuleCount} existing rules have incorrect settings. Use UPDATE PROTECTION o VERIFY FIREWALL RULES.",
                     "#FCD34D", "#3B2C14", "#7A5514");
             }
             else
             {
                 SetStatus(
-                    "PROTEZIONE NON ATTIVA",
-                    "Nessuna regola dell'applicazione presente nel firewall. Attiva il blocco per proteggere gli eseguibili individuati.",
+                    "PROTECTION INACTIVE",
+                    "No application rules found in the firewall. Enable blocking to protect the detected executables.",
                     "#FCA5A5", "#3B1823", "#7F1D1D");
             }
             return;
@@ -333,24 +333,24 @@ public partial class MainWindow
             if ((_lastScan?.ErrorCount ?? 0) > 0 || _firewallErrorCount > 0)
             {
                 SetStatus(
-                    "PROTEZIONE ATTIVA CON AVVISI",
-                    $"Tutte le regole previste per gli eseguibili leggibili sono conformi, ma sono stati segnalati errori di scansione o del backend. Controlla il log e la tabella.",
+                    "PROTECTION ACTIVE WITH WARNINGS",
+                    $"All expected rules for readable executables are compliant, but scan or backend errors were reported. Check the log and table.",
                     "#FCD34D", "#3B2C14", "#7A5514");
             }
             else
             {
-                var detail = $"{CountFullyBlockedPrograms(report)} programmi bloccati in entrambe le direzioni con {report.ActiveRuleCount} regole conformi. Le regole restano attive dopo il riavvio.";
+                var detail = $"{CountFullyBlockedPrograms(report)} programs blocked in both directions with {report.ActiveRuleCount} compliant rules. Rules remain active after restarting.";
                 if (report.ConflictingAllowRuleCount > 0)
                 {
-                    detail += $" Sono presenti {report.ConflictingAllowRuleCount} regole Allow preesistenti per gli stessi eseguibili: le regole Block esplicite prevalgono.";
+                    detail += $" There are {report.ConflictingAllowRuleCount} existing Allow rules for the same executables. Explicit Block rules take precedence.";
                 }
-                SetStatus("PROTEZIONE ATTIVA", detail, "#86EFAC", "#123B2C", "#1F8A5B");
+                SetStatus("PROTECTION ACTIVE", detail, "#86EFAC", "#123B2C", "#1F8A5B");
             }
             return;
         }
 
-        var partial = $"{report.ActiveRuleCount} regole conformi su {report.ExpectedRuleCount}. Mancanti: {report.MissingRuleCount}; non corrette: {report.InvalidRuleCount}; regole estranee nel gruppo: {report.ExtraAppRuleCount}; problemi globali: {report.GlobalIssues.Count}.";
-        SetStatus("PROTEZIONE PARZIALE", partial + " Esegui AGGIORNA PROTEZIONE o VERIFICA REGOLE FIREWALL per i dettagli.", "#FCD34D", "#3B2C14", "#7A5514");
+        var partial = $"{report.ActiveRuleCount} compliant rules out of {report.ExpectedRuleCount}. Missing: {report.MissingRuleCount}; invalid: {report.InvalidRuleCount}; unexpected rules in group: {report.ExtraAppRuleCount}; global issues: {report.GlobalIssues.Count}.";
+        SetStatus("PARTIAL PROTECTION", partial + " Run UPDATE PROTECTION o VERIFY FIREWALL RULES for details.", "#FCD34D", "#3B2C14", "#7A5514");
     }
 
     private void SetStatus(string text, string detail, string foreground, string background, string border)
@@ -437,12 +437,12 @@ public partial class MainWindow
             return "nessuno";
         }
         var shown = string.Join(", ", names.Take(3));
-        return names.Count > 3 ? $"{shown} e altri {names.Count - 3}" : shown;
+        return names.Count > 3 ? $"{shown} and {names.Count - 3}" : shown;
     }
 
     private void LogScanSummary(ScanResult scan)
     {
-        _logger.Info($"Scansione completata: {scan.Executables.Count} eseguibili individuati, {scan.ItemsSeen.ToString("N0", ItalianCulture)} elementi esaminati in {scan.Duration.TotalSeconds:F2}s. Errori: {scan.ErrorCount}, avvisi: {scan.WarningCount}.");
+        _logger.Info($"Scan complete: {scan.Executables.Count} executables found, {scan.ItemsSeen.ToString("N0", EnglishCulture)} items scanned in {scan.Duration.TotalSeconds:F2}s. Errors: {scan.ErrorCount}, warnings: {scan.WarningCount}.");
 
         var logged = 0;
         foreach (var issue in scan.Issues.Where(i => i.Severity == ScanIssueSeverity.Error))
@@ -451,12 +451,12 @@ public partial class MainWindow
             {
                 break;
             }
-            _logger.Error($"Scansione: {issue.Path} — {issue.Message}");
+            _logger.Error($"Scan: {issue.Path} — {issue.Message}");
             logged++;
         }
         if (scan.ErrorCount > logged)
         {
-            _logger.Error($"Scansione: altri {scan.ErrorCount - logged} errori non mostrati singolarmente.");
+            _logger.Error($"Scan: additional {scan.ErrorCount - logged} errors not shown individually.");
         }
 
         logged = 0;
@@ -466,12 +466,12 @@ public partial class MainWindow
             {
                 break;
             }
-            _logger.Warning($"Scansione: {issue.Path} — {issue.Message}");
+            _logger.Warning($"Scan: {issue.Path} — {issue.Message}");
             logged++;
         }
         if (scan.WarningCount > logged)
         {
-            _logger.Warning($"Scansione: altri {scan.WarningCount - logged} avvisi non mostrati singolarmente.");
+            _logger.Warning($"Scan: additional {scan.WarningCount - logged} warnings not shown individually.");
         }
     }
 
@@ -479,10 +479,10 @@ public partial class MainWindow
     {
         var plan = result.Plan;
         var apply = result.ApplyResult;
-        _logger.Info($"{context}: piano regole — {plan.Create.Count} da creare, {plan.Update.Count} da aggiornare, {plan.Remove.Count} da rimuovere. Esecuzione — {apply.Created} create, {apply.Updated} aggiornate, {apply.Removed} rimosse, {apply.Errors.Count} errori.");
+        _logger.Info($"{context}: rule plan — {plan.Create.Count} to created, {plan.Update.Count} to update, {plan.Remove.Count} to remove. Results — {apply.Created} created, {apply.Updated} updated, {apply.Removed} removed, {apply.Errors.Count} errors.");
         if (plan.IsEmpty)
         {
-            _logger.Info("Nessuna modifica necessaria: tutte le regole previste sono gia conformi.");
+            _logger.Info("No changes needed. All expected rules are already compliant.");
         }
     }
 
@@ -490,11 +490,11 @@ public partial class MainWindow
     {
         if (report.IsFullyProtected)
         {
-            _logger.Success($"Verifica regole: {report.ActiveRuleCount}/{report.ExpectedRuleCount} regole attive e conformi; {CountFullyBlockedPrograms(report)} programmi bloccati in entrambe le direzioni. Profili firewall attivi: {report.AllProfilesEnabled}; servizio mpssvc attivo: {report.ServiceRunning}.");
+            _logger.Success($"Rule verification: {report.ActiveRuleCount}/{report.ExpectedRuleCount} active compliant rules; {CountFullyBlockedPrograms(report)} programs blocked in both directions. Firewall profiles active: {report.AllProfilesEnabled}; mpssvc service active: {report.ServiceRunning}.");
         }
         else
         {
-            _logger.Warning($"Verifica regole: {report.ActiveRuleCount}/{report.ExpectedRuleCount} conformi; {report.MissingRuleCount} mancanti, {report.InvalidRuleCount} non corrette, {report.ExtraAppRuleCount} regole estranee nel gruppo, {report.GlobalIssues.Count} problemi globali.");
+            _logger.Warning($"Rule verification: {report.ActiveRuleCount}/{report.ExpectedRuleCount} compliant; {report.MissingRuleCount} missing, {report.InvalidRuleCount} invalid, {report.ExtraAppRuleCount} unexpected rules in group, {report.GlobalIssues.Count} global issues.");
         }
 
         var logged = 0;
@@ -504,36 +504,36 @@ public partial class MainWindow
             {
                 break;
             }
-            var state = item.Health == RuleHealth.Missing ? "MANCANTE" : "NON CORRETTA";
+            var state = item.Health == RuleHealth.Missing ? "MISSING" : "INVALID";
             _logger.Warning($"{state}: {item.Expected.Direction} — {item.Expected.ProgramPath} — {string.Join(" ", item.Issues)}");
             logged++;
         }
         var problemCount = report.MissingRuleCount + report.InvalidRuleCount;
         if (problemCount > logged)
         {
-            _logger.Warning($"Verifica: altre {problemCount - logged} regole non conformi non mostrate singolarmente.");
+            _logger.Warning($"Verification: altre {problemCount - logged} noncompliant rules not shown individually.");
         }
 
         foreach (var extra in report.ExtraAppRules.Take(15))
         {
-            _logger.Warning($"REGOLA ESTRANEA NEL GRUPPO: {extra.Name} — {extra.DisplayName} — {extra.Program}");
+            _logger.Warning($"UNEXPECTED RULE IN GROUP: {extra.Name} — {extra.DisplayName} — {extra.Program}");
         }
         if (report.ExtraAppRules.Count > 15)
         {
-            _logger.Warning($"Verifica: altre {report.ExtraAppRules.Count - 15} regole estranee non mostrate singolarmente.");
+            _logger.Warning($"Verification: altre {report.ExtraAppRules.Count - 15} unexpected rules not shown individually.");
         }
 
         foreach (var global in report.GlobalIssues)
         {
-            _logger.Error($"Verifica firewall: {global}");
+            _logger.Error($"Firewall verification: {global}");
         }
 
         if (includeConflicts && report.ConflictingAllowRules.Count > 0)
         {
-            _logger.Warning($"Verifica: rilevate {report.ConflictingAllowRules.Count} regole di autorizzazione in uscita (Allow) preesistenti per gli stessi eseguibili. Le regole Block esplicite hanno precedenza sulle normali regole Allow; nessuna regola preesistente e stata modificata.");
+            _logger.Warning($"Verification: detected {report.ConflictingAllowRules.Count} existing outbound Allow rules for the same executables. Explicit Block rules take precedence over standard Allow rules. Existing rules were not modified.");
             foreach (var conflict in report.ConflictingAllowRules.Take(8))
             {
-                _logger.Warning($"Allow preesistente: {conflict.Name} — {conflict.DisplayName} — {conflict.Program}");
+                _logger.Warning($"Existing Allow rule: {conflict.Name} — {conflict.DisplayName} — {conflict.Program}");
             }
         }
     }
@@ -542,9 +542,9 @@ public partial class MainWindow
     {
         var answer = MessageBox.Show(
             this,
-            "Disattivare il blocco Internet?\n\nVerranno rimosse tutte e sole le regole del gruppo " +
-            $"{_protection.GroupName} create dall'applicazione. Le regole di Windows, di altri programmi o di altri gruppi non saranno modificate.\n\n" +
-            "Il blocco resta attivo finché non confermi.",
+            "Disable network blocking?\n\nOnly rules in the following group will be removed " +
+            $"{_protection.GroupName} created by this application. Rules belonging to Windows, other programs or other groups will remain unchanged.\n\n" +
+            "Blocking remains active until you confirm.",
             "FolderWall",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning,
@@ -563,7 +563,7 @@ public partial class MainWindow
             EnsureElevated("activate");
             return;
         }
-        _ = ActivateOrUpdateCoreAsync("ATTIVA BLOCCO INTERNET", isUpdate: false);
+        _ = ActivateOrUpdateCoreAsync("ENABLE NETWORK BLOCK", isUpdate: false);
     }
 
     private void BtnDeactivate_Click(object sender, RoutedEventArgs e)
@@ -574,7 +574,7 @@ public partial class MainWindow
         }
         if (!ConfirmDeactivation())
         {
-            _logger.Info("Disattivazione annullata dall'utente.");
+            _logger.Info("Disabling cancelled by user.");
             return;
         }
         if (!_isElevated)
@@ -602,7 +602,7 @@ public partial class MainWindow
         }
         if (!_settings.ProtectionRequested && (_lastReport?.ActiveRuleCount ?? 0) == 0)
         {
-            ShowNotification("Il blocco non è attivo. Usa ATTIVA BLOCCO INTERNET per creare le regole.", NotificationKind.Info);
+            ShowNotification("Blocking is inactive. Use ENABLE NETWORK BLOCK to create rules.", NotificationKind.Info);
             return;
         }
         if (!_isElevated)
@@ -610,7 +610,7 @@ public partial class MainWindow
             EnsureElevated("update");
             return;
         }
-        _ = ActivateOrUpdateCoreAsync("AGGIORNA PROTEZIONE", isUpdate: true);
+        _ = ActivateOrUpdateCoreAsync("UPDATE PROTECTION", isUpdate: true);
     }
 
     private void BtnVerify_Click(object sender, RoutedEventArgs e)
@@ -635,13 +635,13 @@ public partial class MainWindow
         }
         if (_settings.ProtectionRequested || (_lastReport?.ActiveRuleCount ?? 0) > 0)
         {
-            ShowNotification("Per cambiare cartella protetta disattiva prima il blocco Internet. Le regole esistenti restano associate alla cartella corrente.", NotificationKind.Warning);
+            ShowNotification("Disable network blocking before choosing another folder. Existing rules remain associated with the current folder.", NotificationKind.Warning);
             return;
         }
 
         using var dialog = new Forms.FolderBrowserDialog
         {
-            Description = "Seleziona la cartella da proteggere. Verranno considerati tutti i file .exe, .com e .scr e le sottocartelle.",
+            Description = "Choose a folder to protect. All .exe, .com and .scr files in its subfolders will be included.",
             UseDescriptionForTitle = true,
             SelectedPath = Directory.Exists(_settings.ProtectedFolder) ? _settings.ProtectedFolder : string.Empty,
             ShowNewFolderButton = false
@@ -658,26 +658,26 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            ShowNotification($"Percorso selezionato non valido: {ex.Message}", NotificationKind.Error);
+            ShowNotification($"Invalid selected path: {ex.Message}", NotificationKind.Error);
             return;
         }
 
         if (!Directory.Exists(selected))
         {
-            ShowNotification("La cartella selezionata non esiste o non è accessibile.", NotificationKind.Error);
+            ShowNotification("The selected folder does not exist or cannot be accessed.", NotificationKind.Error);
             return;
         }
 
         if (string.Equals(selected, _settings.ProtectedFolder, StringComparison.OrdinalIgnoreCase))
         {
-            _logger.Info("Cartella selezionata invariata.");
+            _logger.Info("The selected folder has not changed.");
             return;
         }
 
         _settings.ProtectedFolder = selected;
         _settings.ProtectionRequested = false;
         TrySaveSettings();
-        _logger.Info($"Cartella protetta cambiata in: {selected}");
+        _logger.Info($"Protected folder changed to: {selected}");
         _lastScan = null;
         _lastReport = null;
         _firewallErrorCount = 0;
@@ -693,8 +693,8 @@ public partial class MainWindow
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Esporta log di FolderWall",
-            Filter = "File di testo (*.txt)|*.txt|Tutti i file (*.*)|*.*",
+            Title = "Export FolderWall log",
+            Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*",
             FileName = $"FolderWall-log-{DateTime.Now:yyyyMMdd-HHmmss}.txt",
             InitialDirectory = Directory.Exists(_paths.ExportDirectory) ? _paths.ExportDirectory : _paths.DataDirectory,
             OverwritePrompt = true
@@ -705,14 +705,14 @@ public partial class MainWindow
         }
         try
         {
-            _logger.Info($"Esportazione del log in: {dialog.FileName}");
+            _logger.Info($"Exporting log to: {dialog.FileName}");
             _logger.ExportTo(dialog.FileName);
-            ShowNotification($"Log esportato correttamente: {dialog.FileName}", NotificationKind.Success);
+            ShowNotification($"Log exported successfully: {dialog.FileName}", NotificationKind.Success);
         }
         catch (Exception ex)
         {
-            _logger.Error($"Esportazione del log non riuscita: {ex.Message}");
-            ShowNotification($"Esportazione del log non riuscita: {ex.Message}", NotificationKind.Error);
+            _logger.Error($"Log export failed: {ex.Message}");
+            ShowNotification($"Log export failed: {ex.Message}", NotificationKind.Error);
         }
     }
 

@@ -40,7 +40,7 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
         _powerShellPath = Path.Combine(systemRoot, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
         if (!File.Exists(_powerShellPath))
         {
-            throw new FileNotFoundException("Windows PowerShell 5.1 non trovato.", _powerShellPath);
+            throw new FileNotFoundException("Windows PowerShell 5.1 not found.", _powerShellPath);
         }
     }
 
@@ -67,7 +67,7 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
 
         if (!response.Success)
         {
-            throw new FirewallBackendException(response.Error ?? "Ispezione del firewall non riuscita.");
+            throw new FirewallBackendException(response.Error ?? "Firewall inspection failed.");
         }
 
         return new FirewallSnapshot
@@ -129,7 +129,7 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
 
         if (!response.Success && (response.Errors is null || response.Errors.Count == 0))
         {
-            throw new FirewallBackendException(response.Error ?? "Applicazione del piano firewall non riuscita.");
+            throw new FirewallBackendException(response.Error ?? "Failed to apply firewall plan.");
         }
 
         return new ApplyPlanResult
@@ -154,7 +154,7 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
 
         if (!response.Success && (response.Errors is null || response.Errors.Count == 0))
         {
-            throw new FirewallBackendException(response.Error ?? "Rimozione delle regole firewall non riuscita.");
+            throw new FirewallBackendException(response.Error ?? "Failed to remove firewall rules.");
         }
 
         return new RemoveGroupResult
@@ -217,7 +217,7 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
             using var process = new Process { StartInfo = startInfo };
             if (!process.Start())
             {
-                throw new FirewallBackendException("Impossibile avviare il processo del backend PowerShell.");
+                throw new FirewallBackendException("Unable to start PowerShell backend process.");
             }
 
             using var cancellationRegistration = cancellationToken.Register(() =>
@@ -264,7 +264,7 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
                         }
                         catch (JsonException)
                         {
-                            diagnostics.Enqueue("Evento di avanzamento non valido.");
+                            diagnostics.Enqueue("Invalid progress event.");
                         }
                     }
                     else if (line.StartsWith(ResultPrefix, StringComparison.Ordinal))
@@ -301,7 +301,7 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
             {
                 var details = string.Join(" | ", diagnostics.TakeLast(8));
                 throw new FirewallBackendException(
-                    $"Il backend PowerShell non ha restituito un risultato (codice {process.ExitCode}). {details}".Trim());
+                    $"PowerShell backend returned no result (code {process.ExitCode}). {details}".Trim());
             }
 
             T? parsed;
@@ -311,12 +311,12 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
             }
             catch (JsonException ex)
             {
-                throw new FirewallBackendException($"Risposta JSON del backend non valida: {ex.Message}");
+                throw new FirewallBackendException($"Invalid backend JSON response: {ex.Message}");
             }
 
             if (parsed is null)
             {
-                throw new FirewallBackendException("Risposta vuota dal backend PowerShell.");
+                throw new FirewallBackendException("Empty response from PowerShell backend.");
             }
 
             return parsed;
@@ -332,7 +332,7 @@ public sealed class PowerShellFirewallBackend : IFirewallBackend
         catch (Exception ex)
         {
             var details = string.Join(" | ", diagnostics.TakeLast(5));
-            throw new FirewallBackendException($"Errore di esecuzione del backend firewall: {ex.Message} {details}".Trim());
+            throw new FirewallBackendException($"Firewall backend execution error: {ex.Message} {details}".Trim());
         }
         finally
         {
