@@ -188,7 +188,7 @@
             </Border>
             <Border Grid.Column="3" Style="{StaticResource StatCardStyle}" Margin="0,0,10,0">
                 <StackPanel>
-                    <TextBlock Text="ERRORI" Style="{StaticResource EyebrowTextStyle}" />
+                    <TextBlock Text="ERRORS" Style="{StaticResource EyebrowTextStyle}" />
                     <TextBlock x:Name="TxtErrors" Text="—" Margin="0,5,0,0"
                                FontSize="25" FontWeight="Bold" />
                 </StackPanel>
@@ -289,7 +289,7 @@
                               ItemsSource="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=Rows}"
                               Margin="0,0,0,4">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="NOME" Binding="{Binding FileName}" Width="210">
+                            <DataGridTextColumn Header="NAME" Binding="{Binding FileName}" Width="210">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="{x:Type TextBlock}">
                                         <Setter Property="FontWeight" Value="SemiBold" />
@@ -299,7 +299,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="PERCORSO" Binding="{Binding FullPath}" Width="*">
+                            <DataGridTextColumn Header="PATH" Binding="{Binding FullPath}" Width="*">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="{x:Type TextBlock}">
                                         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
@@ -387,7 +387,7 @@
             <TextBlock Text="Blocking covers executables in the selected folder. External programs, Windows services and DLLs loaded by other processes may still connect."
                        FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
                        TextTrimming="CharacterEllipsis" />
-            <TextBlock Grid.Column="1" Text="Windows Defender Firewall  ·  v1.0.1"
+            <TextBlock Grid.Column="1" Text="Windows Defender Firewall  ·  v1.0.2"
                        Margin="18,0,0,0" FontSize="10.5"
                        Foreground="{StaticResource TextMutedBrush}" />
         </Grid>

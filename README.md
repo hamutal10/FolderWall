@@ -19,9 +19,9 @@ Block inbound and outbound traffic for programs in a folder and its subfolders u
 
 Screenshots are captured from the English Windows build. The initial screen lets you select a folder before scanning or applying rules.
 
-![FolderWall initial screen](https://github.com/hamutal10/FolderWall/releases/download/v1.0.1/FolderWall-1.0.1-start.png)
+![FolderWall initial screen](https://github.com/hamutal10/FolderWall/releases/download/v1.0.2/FolderWall-1.0.2-start.png)
 
-![FolderWall after scanning a sample folder](https://github.com/hamutal10/FolderWall/releases/download/v1.0.1/FolderWall-1.0.1-scan.png)
+![FolderWall after scanning a sample folder](https://github.com/hamutal10/FolderWall/releases/download/v1.0.2/FolderWall-1.0.2-scan.png)
 
 ## Features and scope
 

@@ -164,7 +164,7 @@ public partial class MainWindow
                     }
                     else if (report.ActiveRuleCount > 0)
                     {
-                        ShowNotification($"Scan complete. Protection is not fully compliant: {report.MissingRuleCount} missing rules, {report.InvalidRuleCount} invalid, {report.ExtraAppRuleCount} unexpected rules in the group. Use UPDATE PROTECTION o VERIFY FIREWALL RULES.", NotificationKind.Warning);
+                        ShowNotification($"Scan complete. Protection is not fully compliant: {report.MissingRuleCount} missing rules, {report.InvalidRuleCount} invalid, {report.ExtraAppRuleCount} unexpected rules in the group. Use UPDATE PROTECTION or VERIFY FIREWALL RULES.", NotificationKind.Warning);
                     }
                     else
                     {

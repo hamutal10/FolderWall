@@ -1,4 +1,4 @@
-FolderWall 1.0.1 - PORTABLE WINDOWS X64
+FolderWall 1.0.2 - PORTABLE WINDOWS X64
 
 Extract every file into a private, writable folder and open FolderWall.exe.
 The .NET runtime is included. Requires Windows 10/11 x64 and Windows Firewall.

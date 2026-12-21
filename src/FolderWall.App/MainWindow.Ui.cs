@@ -271,6 +271,12 @@ public partial class MainWindow
 
     private void UpdateStatusBadge()
     {
+        if (string.IsNullOrWhiteSpace(_settings.ProtectedFolder))
+        {
+            SetStatus("PROTECTION INACTIVE", "Choose a folder to scan before enabling network blocking.", "#C7D5E5", "#1B2B40", "#334155");
+            return;
+        }
+
         if (!_isElevated)
         {
             if (_settings.ProtectionRequested)
@@ -315,7 +321,7 @@ public partial class MainWindow
             {
                 SetStatus(
                     "PROTECTION NEEDS ATTENTION",
-                    $"No rules match the expected configuration; {report.InvalidRuleCount} existing rules have incorrect settings. Use UPDATE PROTECTION o VERIFY FIREWALL RULES.",
+                    $"No rules match the expected configuration; {report.InvalidRuleCount} existing rules have incorrect settings. Use UPDATE PROTECTION or VERIFY FIREWALL RULES.",
                     "#FCD34D", "#3B2C14", "#7A5514");
             }
             else
@@ -350,7 +356,7 @@ public partial class MainWindow
         }
 
         var partial = $"{report.ActiveRuleCount} compliant rules out of {report.ExpectedRuleCount}. Missing: {report.MissingRuleCount}; invalid: {report.InvalidRuleCount}; unexpected rules in group: {report.ExtraAppRuleCount}; global issues: {report.GlobalIssues.Count}.";
-        SetStatus("PARTIAL PROTECTION", partial + " Run UPDATE PROTECTION o VERIFY FIREWALL RULES for details.", "#FCD34D", "#3B2C14", "#7A5514");
+        SetStatus("PARTIAL PROTECTION", partial + " Run UPDATE PROTECTION or VERIFY FIREWALL RULES for details.", "#FCD34D", "#3B2C14", "#7A5514");
     }
 
     private void SetStatus(string text, string detail, string foreground, string background, string border)
