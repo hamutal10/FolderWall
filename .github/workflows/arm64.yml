@@ -1,0 +1,78 @@
+name: Windows ARM64 package
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-11-arm
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a64677fec5e68789229f4519810caf2c1968b533
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+          architecture: arm64
+      - name: Confirm native ARM64 environment
+        shell: pwsh
+        run: |
+          if ([System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'Arm64') { throw "Expected a native ARM64 PowerShell process" }
+          dotnet --info
+      - name: Build and run existing unit tests on ARM64
+        shell: pwsh
+        run: ./scripts/build.ps1 -SkipPortable
+      - name: Build ARM64 portable package
+        shell: pwsh
+        run: |
+          ./scripts/make-portable.ps1 -Runtime win-arm64
+          $staging = "dist/portable/FolderWall"
+          $readme = Get-Content "$staging/README-PORTABLE.txt" -Raw
+          $readme.Replace('PORTABLE WINDOWS X64', 'PORTABLE WINDOWS ARM64').Replace('Windows 10/11 x64', 'Windows 11 ARM64') | Set-Content "$staging/README-PORTABLE.txt"
+          Compress-Archive -LiteralPath @("$staging/FolderWall.exe", "$staging/LICENSE", "$staging/portable.flag", "$staging/README-PORTABLE.txt", "$staging/SHA256SUMS.txt") -DestinationPath "dist/FolderWall-1.0.3-portable-win-arm64.zip" -Force
+      - name: Verify architecture and packaged files
+        shell: pwsh
+        run: |
+          $zip = "dist/FolderWall-1.0.3-portable-win-arm64.zip"
+          Expand-Archive $zip -DestinationPath verify-arm64
+          $bytes = [IO.File]::ReadAllBytes("$pwd/verify-arm64/FolderWall.exe")
+          $offset = [BitConverter]::ToInt32($bytes, 0x3c)
+          if ([BitConverter]::ToUInt16($bytes, $offset + 4) -ne 0xAA64) { throw "Executable is not ARM64" }
+          $exeHash = (Get-FileHash verify-arm64/FolderWall.exe -Algorithm SHA256).Hash
+          if ($exeHash -ne (Get-Content verify-arm64/SHA256SUMS.txt).Split(' ')[0]) { throw "Executable checksum mismatch" }
+          if ((Get-Content verify-arm64/LICENSE -Raw) -notmatch 'GNU GENERAL PUBLIC LICENSE') { throw "GPL license missing" }
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$zipHash  FolderWall-1.0.3-portable-win-arm64.zip" | Set-Content dist/FolderWall-1.0.3-win-arm64-SHA256SUMS.txt -Encoding ascii
+      - name: Check startup of the packaged ARM64 app
+        shell: pwsh
+        run: |
+          $env:FolderWall_DATA_DIR = "$env:RUNNER_TEMP/FolderWall-arm64-startup"
+          $exe = Resolve-Path verify-arm64/FolderWall.exe
+          $image = "$env:RUNNER_TEMP/FolderWall-arm64-startup.png"
+          $p = Start-Process $exe -ArgumentList "--screenshot=$image" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "ARM64 app startup timed out" }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $image)) { throw "ARM64 app startup failed" }
+      - name: Attach ARM64 download to existing GPL release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $zip = "dist/FolderWall-1.0.3-portable-win-arm64.zip"
+          gh release upload v1.0.3 $zip dist/FolderWall-1.0.3-win-arm64-SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw "Release upload failed" }
+          $notes = gh release view v1.0.3 --json body --jq .body
+          if ($LASTEXITCODE -ne 0) { throw "Unable to read release notes" }
+          $addition = @"
+
+          Windows ARM64 download
+
+          Choose **FolderWall-1.0.3-portable-win-arm64.zip** for Windows 11 on Arm, including Windows ARM in Parallels. The runtime is included. This package was built, unit-tested and checked for startup on a native Windows ARM64 runner. Actual firewall blocking on ARM64 remains to be tested.
+
+          The ARM64 ZIP checksum is in **FolderWall-1.0.3-win-arm64-SHA256SUMS.txt**. The x64 download and its checksum above remain available. License GNU GPL v3.0.
+          "@
+          ($notes -join "`n") + "`n" + $addition | Set-Content "$env:RUNNER_TEMP/FolderWall-release-notes.md"
+          gh release edit v1.0.3 --title "FolderWall 1.0.3 · Windows x64 and ARM64" --notes-file "$env:RUNNER_TEMP/FolderWall-release-notes.md"
+          if ($LASTEXITCODE -ne 0) { throw "Release notes update failed" }
